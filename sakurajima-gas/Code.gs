@@ -11,7 +11,7 @@
 // ===== 設定 =====
 var JMA_FEED_URL = 'https://www.data.jma.go.jp/developer/xml/feed/eqvol.xml';
 var SAKURAJIMA_CODE = '506';
-var ERUPTION_TITLES = ['噴火に関する火山観測報', '噴火速報'];
+var ERUPTION_TITLES = ['噴火に関する火山観測報', '噴火速報', '噴火警報・予報'];
 var SHEET_ERUPTIONS = '噴火記録';
 
 function prop_(key, def) {
@@ -162,7 +162,9 @@ function parseReport_(xml) {
     volcanoName: pick_(area, 'Name'),
     volcanoCode: pick_(area, 'Code'),
     crater: pick_(area, 'CraterName'),
-    kind: pick_(block_(item, 'Kind'), 'Name'),
+    kind: pick_(block_(item, 'Kind'), 'Name'), // 爆発 / 噴火 / レベル３（入山規制） など
+    condition: pick_(block_(item, 'Kind'), 'Condition'), // 噴火警報の 引上げ / 継続 / 引下げ
+    lastKind: pick_(block_(item, 'LastKind'), 'Name'),
     eventTime: pick_(obs, 'EventDateTime') || pick_(item, 'EventDateTime') || pick_(head, 'TargetDateTime'),
     plumeHeight: plumeNum,
     plumeNote: plume && plumeNum === null ? (plume.attrs.description || plume.text) : '',
@@ -274,6 +276,7 @@ function statusSummary_(eruptions, now) {
   now = now || new Date();
   var today = jstDateKey_(now);
   var weekAgo = now.getTime() - 7 * 24 * 3600 * 1000;
+  eruptions = eruptions.filter(function (e) { return !isLevel_(e.kind); });
   var explosions = eruptions.filter(function (e) { return e.kind === '爆発'; });
   var sorted = eruptions.slice().sort(function (a, b) { return new Date(b.eventTime) - new Date(a.eventTime); });
   var last = sorted[0];
@@ -295,6 +298,11 @@ function statusSummary_(eruptions, now) {
 }
 
 // ===== つんつんのお知らせ =====
+function liveLine_() {
+  var url = prop_('YOUTUBE_LIVE_URL', '');
+  return url ? '▶ ライブ映像：' + url : '';
+}
+
 function factsText_(ev) {
   var lines = ['🌋 桜島 ' + (ev.kind || '噴火'), '時刻：' + formatJst_(ev.eventTime) + (ev.crater ? '（' + ev.crater + '）' : '')];
   if (ev.plumeHeight !== null) {
@@ -303,7 +311,8 @@ function factsText_(ev) {
     lines.push('噴煙：' + ev.plumeNote);
   }
   if (ev.other) lines.push(ev.other);
-  lines.push('出典：気象庁「噴火に関する火山観測報」');
+  lines.push('出典：気象庁「' + (ev.title || '噴火に関する火山観測報') + '」');
+  if (liveLine_()) lines.push(liveLine_());
   return lines.join('\n');
 }
 
@@ -326,18 +335,122 @@ function tsuntsunComment_(ev) {
   return TSUNTSUN_FALLBACK[seed % TSUNTSUN_FALLBACK.length];
 }
 
+// 噴火警戒レベルの引上げは、AIを使わず隼人が決まった文で知らせる
+function levelMessage_(ev) {
+  var lines = [
+    '【桜島 噴火警戒レベル引上げ】',
+    (ev.lastKind ? ev.lastKind + ' → ' : '') + ev.kind,
+    '発表：' + formatJst_(ev.eventTime),
+    '',
+    '気象庁と鹿児島市の最新情報を確かめて、指示にしたがってくいやんせ。',
+    '出典：気象庁「噴火警報・予報」'
+  ];
+  if (liveLine_()) lines.push(liveLine_());
+  return lines.join('\n');
+}
+
 function eruptionMessages_(ev) {
+  if (ev.title === '噴火警報・予報') return [textMsg_(levelMessage_(ev), HAYATO)];
   return [textMsg_(tsuntsunComment_(ev) + '\n\n' + factsText_(ev), TSUNTSUN)];
 }
 
-function shouldNotify_(ev, now) {
-  if (ev.title === '噴火速報') return true;
-  var kinds = prop_('NOTIFY_KINDS', '爆発').split(',').map(function (s) { return s.trim(); });
-  if (kinds.indexOf(ev.kind) < 0) return false;
-  var minPlume = Number(prop_('MIN_PLUME_HEIGHT', '0'));
-  if (minPlume > 0 && (ev.plumeHeight || 0) < minPlume) return false;
+function isLevel_(kind) { return /^レベル/.test(kind || ''); }
+
+// 夜間（例 "23-6"）かどうか
+function inQuietHours_(now) {
+  var q = prop_('QUIET_HOURS', '');
+  var m = q.match(/^(\d{1,2})-(\d{1,2})$/);
+  if (!m) return false;
+  var h = Number(Utilities.formatDate(now, 'Asia/Tokyo', 'H'));
+  var from = Number(m[1]), to = Number(m[2]);
+  return from <= to ? (h >= from && h < to) : (h >= from || h < to);
+}
+
+/**
+ * 通知するかを決める。{ notify, critical, reason } を返す
+ * - 噴火速報・噴火警戒レベルの引上げ：必ず通知（critical）
+ * - 爆発：噴煙が MIN_PLUME_HEIGHT（既定3000m）以上で通知
+ *   ・前の通知から COOLDOWN_MINUTES（既定180分）以内は、前より高い噴煙のときだけ通知
+ *   ・QUIET_HOURS（例 23-6）の間は通知しない
+ */
+function decide_(ev, now, history) {
+  now = now || new Date();
   var maxAge = Number(prop_('MAX_AGE_MINUTES', '30'));
-  return (now || new Date()) - new Date(ev.eventTime) <= maxAge * 60000;
+  if (now - new Date(ev.eventTime) > maxAge * 60000) return { notify: false, reason: '記録のみ（古い）' };
+
+  if (ev.title === '噴火警報・予報') {
+    return ev.condition.indexOf('引上げ') >= 0
+      ? { notify: true, critical: true, reason: '通知（レベル引上げ）' }
+      : { notify: false, reason: '記録のみ（レベル' + (ev.condition || '変化なし') + '）' };
+  }
+  if (ev.title === '噴火速報') return { notify: true, critical: true, reason: '通知（噴火速報）' };
+
+  var kinds = prop_('NOTIFY_KINDS', '爆発').split(',').map(function (s) { return s.trim(); });
+  if (kinds.indexOf(ev.kind) < 0) return { notify: false, reason: '記録のみ（' + (ev.kind || '種類不明') + '）' };
+
+  var minPlume = Number(prop_('MIN_PLUME_HEIGHT', '3000'));
+  if (minPlume > 0 && (ev.plumeHeight || 0) < minPlume) {
+    return { notify: false, reason: '記録のみ（噴煙' + minPlume + 'm未満）' };
+  }
+  if (inQuietHours_(now)) return { notify: false, reason: '見送り（夜間）' };
+
+  var cooldown = Number(prop_('COOLDOWN_MINUTES', '180'));
+  var last = (history || []).filter(function (e) { return /^通知/.test(e.notified) && !isLevel_(e.kind); })
+    .sort(function (a, b) { return new Date(b.eventTime) - new Date(a.eventTime); })[0];
+  if (last && now - new Date(last.eventTime) < cooldown * 60000 && (ev.plumeHeight || 0) <= (last.plumeHeight || 0)) {
+    return { notify: false, reason: '見送り（前の通知から' + cooldown + '分以内）' };
+  }
+  return { notify: true, critical: false, reason: '通知' };
+}
+
+// ===== 配信数の残りを確かめる =====
+function lineGet_(path) {
+  var res = UrlFetchApp.fetch('https://api.line.me/v2/bot' + path, {
+    headers: { Authorization: 'Bearer ' + prop_('LINE_CHANNEL_ACCESS_TOKEN', '') }, muteHttpExceptions: true
+  });
+  if (res.getResponseCode() !== 200) throw new Error('LINE GET ' + path + ' -> ' + res.getResponseCode());
+  return JSON.parse(res.getContentText());
+}
+
+/**
+ * 一斉通知に必要な通数が残っているか。
+ * ふつうの爆発は、重大な通知（レベル引上げ・噴火速報）のために RESERVE_BROADCASTS 回分（既定1回）を残して判断する。
+ */
+function budget_() {
+  var quota = lineGet_('/message/quota');
+  if (quota.type === 'none') return { unlimited: true };
+  var used = lineGet_('/message/quota/consumption').totalUsage || 0;
+  var yesterday = Utilities.formatDate(new Date(Date.now() - 86400000), 'Asia/Tokyo', 'yyyyMMdd');
+  var props = PropertiesService.getScriptProperties();
+  var reach = 0;
+  try {
+    var f = lineGet_('/insight/followers?date=' + yesterday);
+    if (f.status === 'ready') {
+      reach = f.targetedReaches || f.followers || 0;
+      props.setProperty('LAST_REACH', String(reach));
+    }
+  } catch (e) { /* 取れなければ前回の値を使う */ }
+  if (!reach) reach = Number(props.getProperty('LAST_REACH') || '0');
+  return { remaining: quota.value - used, need: reach, limit: quota.value, used: used };
+}
+
+function canAfford_(critical) {
+  try {
+    var b = budget_();
+    if (b.unlimited) return true;
+    var reserve = critical ? 0 : Number(prop_('RESERVE_BROADCASTS', '1'));
+    return b.remaining >= b.need * (1 + reserve);
+  } catch (e) {
+    console.error('配信数を確かめられませんでした（そのまま送ります）: ' + e);
+    return true;
+  }
+}
+
+// いまの配信数の状況をログに出す（手動で実行して確かめる用）
+function showBudget() {
+  var b = budget_();
+  console.log(b.unlimited ? '配信数：上限なし' :
+    '今月の上限 ' + b.limit + '通／使用 ' + b.used + '通／残り ' + b.remaining + '通。1回の一斉通知でおよそ ' + b.need + '通使います（残り約 ' + (b.need ? Math.floor(b.remaining / b.need) : '-') + ' 回）。');
 }
 
 // ===== 1分ごとに動く：爆発の確認 =====
@@ -352,14 +465,16 @@ function checkEruptions() {
       ev.id = entry.id;
       if (ev.volcanoCode !== SAKURAJIMA_CODE || ev.infoType === '取消') return;
 
-      var notify = shouldNotify_(ev, new Date());
-      var status = notify ? '通知' : '記録のみ';
-      if (notify) {
+      var d = decide_(ev, new Date(), allEruptions_());
+      var status = d.reason;
+      if (d.notify) {
         var messages = eruptionMessages_(ev);
         if (prop_('DRY_RUN', '') === '1') {
           var admin = prop_('ADMIN_USER_ID', '');
           if (admin) push_(admin, messages); // テスト中は自分にだけ送る
-          status = 'テスト送信';
+          status = 'テスト送信（' + d.reason + '）';
+        } else if (!canAfford_(d.critical)) {
+          status = '見送り（配信数が足りない）';
         } else {
           broadcast_(messages, uuidFrom_(ev.id));
         }
