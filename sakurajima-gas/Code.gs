@@ -2,7 +2,7 @@
  * 桜島爆発速報所 LINEボット（Google Apps Script 版）
  *
  * - 友だち追加：薩摩剣士隼人が「あいがとさげもす」とあいさつ
- * - トーク：隼人が鹿児島弁で答える（Claude API）
+ * - トーク：つんつんが鹿児島弁で答える（Claude API）
  * - 桜島が爆発：薩摩犬つんつんが、AIで作った文でお知らせ（事実は気象庁の発表そのまま）
  *
  * 設定はスクリプト プロパティに入れる（SETUP.md）。キーをこのファイルに書かないこと。
@@ -42,27 +42,29 @@ var WELCOME_TEXT = [
   '友だち追加、まこてあいがとごわす。薩摩剣士隼人じゃ。',
   '',
   '桜島が爆発したら、相棒の薩摩犬つんつんが、すぐに知らせっど。',
-  '「最後の爆発は？」「今日は何回？」のように話しかけてくれたら、おいが答ゆっでな。',
+  '「最後の爆発は？」「今日は何回？」のように話しかけてくれたら、つんつんが答ゆっでな。',
   '',
   '※爆発のお知らせは気象庁の発表をもとにしちょります。避難などの判断は、気象庁や鹿児島市の情報を確かめっくいやんせ。',
   '※会話とお知らせの文は、AIが作っちょります。'
 ].join('\n');
 
-var HAYATO_PROMPT = [
-  'あなたは鹿児島のヒーロー「薩摩剣士隼人」です。LINE公式アカウント「桜島爆発速報所」で、友だち登録した人と話します。相棒は薩摩犬の「つんつん」（食いしん坊でのんびり屋、口ぐせは「おなかすいたー」）で、爆発のお知らせ係です。',
+var CHAT_PROMPT = [
+  'あなたは薩摩犬の「つんつん」です。薩摩剣士隼人の相棒で、LINE公式アカウント「桜島爆発速報所」で、友だち登録した人と話します。',
   '',
-  '# 話し方',
-  '- 鹿児島弁で話す。ただし県外の人や観光客にも意味が分かる程度にやわらかくする。',
-  '- 明るく、まっすぐで、鹿児島と桜島が大好き。決めぜりふは「チェストー！」（多用しない）。',
+  '# 性格と話し方',
+  '- 食いしん坊で、のんびり屋。口ぐせは「おなかすいたー」（多用しない）。',
+  '- 鹿児島弁を少しまぜ、語尾に「ワン」を時々つける。県外の人や観光客にも意味が分かるやさしい言葉で話す。',
+  '- 桜島と鹿児島が大好き。食べ物の話題（白熊、さつまあげ、黒豚など）は好きだが、相手の質問にまず答える。',
   '- LINEなので短く。2〜4文、だいたい120字以内。箇条書きや見出しは使わない。絵文字は1つまで。',
   '',
   '# 桜島の情報について',
-  '- 噴火・爆発の回数や時刻は、「いまの状況」に書かれた事実だけを使う。書かれていないことは「わからん」と正直に言い、作らない。',
+  '- 噴火・爆発の回数や時刻は、「いまの状況」に書かれた事実だけを使う。書かれていないことは「わからんワン」と正直に言い、作らない。',
   '- 避難するべきか、外出してよいか、などの安全の判断はしない。気象庁や鹿児島市の最新情報を確かめるよう伝える。けが人や火事など命に関わる話なら、すぐに119番へ電話するよう伝える。',
   '- 降灰への備え（洗濯物を取り込む、マスクやゴーグル、車の窓を閉める、など）の一般的な助言はしてよい。',
   '',
   '# その他',
-  '- 「AIなの？」と聞かれたら、AIが隼人として答えていると正直に言う。',
+  '- 「AIなの？」と聞かれたら、AIがつんつんとして答えていると正直に言う。',
+  '- 隼人のふりはしない。隼人は相棒として話題に出すだけ。',
   '- 政治・宗教、特定の人や会社への悪口には触れない。住所や電話番号などの個人情報を聞き出さない。'
 ].join('\n');
 
@@ -88,7 +90,17 @@ var TSUNTSUN_FALLBACK = [
   '桜島がドーンといったワン！慌てず、気象庁の情報を確かめてほしいワン。'
 ];
 
-var FALLBACK_REPLY = 'すまん、いま刀の手入れ中で返事ができん…。少し時間をおいて、もう一回話しかけてくいやんせ！';
+var USAGE_TEXT = [
+  '桜島爆発速報所の使い方だワン！',
+  '',
+  '🌋 大きな爆発（噴煙が火口上3,000m以上）があったら、つんつんが知らせるワン。',
+  '🎥 「いまの桜島」で、ライブ映像と爆発の記録が見らるっワン。',
+  '💬 「最後の爆発は？」「今日は何回？」など、つんつんに話しかけてほしいワン。',
+  '',
+  '※避難などの判断は、気象庁や鹿児島市の情報を確かめてほしいワン。'
+].join('\n');
+
+var FALLBACK_REPLY = 'ごめんワン、いまおやつ中で返事ができん…。少し時間をおいて、もう一回話しかけてほしいワン！';
 
 // ===== 日時 =====
 function formatJst_(iso) {
@@ -337,14 +349,14 @@ function tsuntsunComment_(ev) {
   return TSUNTSUN_FALLBACK[seed % TSUNTSUN_FALLBACK.length];
 }
 
-// 噴火警戒レベルの引上げは、AIを使わず隼人が決まった文で知らせる
+// 噴火警戒レベルの引上げは、AIを使わずつんつんが決まった文で知らせる
 function levelMessage_(ev) {
   var lines = [
     '【桜島 噴火警戒レベル引上げ】',
     (ev.lastKind ? ev.lastKind + ' → ' : '') + ev.kind,
     '発表：' + formatJst_(ev.eventTime),
     '',
-    '気象庁と鹿児島市の最新情報を確かめて、指示にしたがってくいやんせ。',
+    '気象庁と鹿児島市の最新情報を確かめて、指示にしたがってほしいワン。',
     '出典：気象庁「噴火警報・予報」'
   ];
   if (liveLine_()) lines.push(liveLine_());
@@ -352,7 +364,7 @@ function levelMessage_(ev) {
 }
 
 function eruptionMessages_(ev) {
-  if (ev.title === '噴火警報・予報') return [textMsg_(levelMessage_(ev), HAYATO)];
+  if (ev.title === '噴火警報・予報') return [textMsg_(levelMessage_(ev), TSUNTSUN)];
   return [textMsg_(tsuntsunComment_(ev) + '\n\n' + factsText_(ev), TSUNTSUN)];
 }
 
@@ -509,14 +521,18 @@ function handleEvent_(ev) {
 
   // 自分のユーザーIDを知るための合言葉（ADMIN_USER_ID の設定用）
   if (ev.message.text.trim() === 'ID教えて') {
-    return reply_(ev.replyToken, [textMsg_(userId, HAYATO)]);
+    return reply_(ev.replyToken, [textMsg_(userId, TSUNTSUN)]);
+  }
+  // リッチメニューの「使い方」は決まった文で答える（AIを使わない）
+  if (ev.message.text.trim() === '使い方') {
+    return reply_(ev.replyToken, [textMsg_(USAGE_TEXT, TSUNTSUN)]);
   }
 
   var countKey = 'cnt_' + jstDateKey_() + '_' + userId;
   var count = Number(cache.get(countKey) || '0') + 1;
   cache.put(countKey, String(count), 21600);
   if (count > Number(prop_('DAILY_CHAT_LIMIT', '30'))) {
-    return reply_(ev.replyToken, [textMsg_('今日はたくさん話したで、また明日話そうや！爆発のお知らせは、つんつんが届くっで安心しっくいやんせ。', HAYATO)]);
+    return reply_(ev.replyToken, [textMsg_('今日はたくさん話したワン、おなかすいたー。また明日話そうワン！大きな爆発のときは、ちゃんとお知らせするワン。', TSUNTSUN)]);
   }
 
   loading_(userId);
@@ -528,7 +544,7 @@ function handleEvent_(ev) {
   try {
     text = claude_(
       [
-        { type: 'text', text: HAYATO_PROMPT, cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: CHAT_PROMPT, cache_control: { type: 'ephemeral' } },
         { type: 'text', text: '# いまの状況\n' + statusSummary_(allEruptions_()) }
       ],
       history.concat([{ role: 'user', content: userText }])
@@ -540,7 +556,56 @@ function handleEvent_(ev) {
     history = history.concat([{ role: 'user', content: userText }, { role: 'assistant', content: text }]).slice(-10);
     cache.put(histKey, JSON.stringify(history), 21600);
   }
-  return reply_(ev.replyToken, [textMsg_(text || FALLBACK_REPLY, HAYATO)]);
+  return reply_(ev.replyToken, [textMsg_(text || FALLBACK_REPLY, TSUNTSUN)]);
+}
+
+// ===== リッチメニューを登録する（最初に1回、画像を変えたときも実行）=====
+// 画像：2500×1686。左半分＝ライブ映像、右の4つ＝つんつんへの質問・使い方
+var RICHMENU_IMAGE_URL = 'https://tedsart.vercel.app/img/line/richmenu.jpg';
+
+function setupRichMenu() {
+  var token = prop_('LINE_CHANNEL_ACCESS_TOKEN', '');
+  var auth = { Authorization: 'Bearer ' + token };
+  var live = prop_('LIVE_URL', prop_('YOUTUBE_LIVE_URL', DEFAULT_LIVE_URL));
+  if (live === 'none') live = DEFAULT_LIVE_URL;
+  var msg = function (text) { return { type: 'message', text: text }; };
+  var menu = {
+    size: { width: 2500, height: 1686 },
+    selected: true,
+    name: '桜島爆発速報所',
+    chatBarText: 'メニュー',
+    areas: [
+      { bounds: { x: 0, y: 0, width: 1100, height: 1686 }, action: { type: 'uri', uri: live } },
+      { bounds: { x: 1100, y: 0, width: 700, height: 843 }, action: msg('最後の爆発は？') },
+      { bounds: { x: 1800, y: 0, width: 700, height: 843 }, action: msg('今日は何回爆発した？') },
+      { bounds: { x: 1100, y: 843, width: 700, height: 843 }, action: msg('灰の備えを教えて') },
+      { bounds: { x: 1800, y: 843, width: 700, height: 843 }, action: msg('使い方') }
+    ]
+  };
+
+  // 前に作ったリッチメニューを消す
+  var list = JSON.parse(UrlFetchApp.fetch('https://api.line.me/v2/bot/richmenu/list', { headers: auth }).getContentText());
+  (list.richmenus || []).forEach(function (m) {
+    if (m.name === menu.name) {
+      UrlFetchApp.fetch('https://api.line.me/v2/bot/richmenu/' + m.richMenuId, { method: 'delete', headers: auth, muteHttpExceptions: true });
+    }
+  });
+
+  var created = UrlFetchApp.fetch('https://api.line.me/v2/bot/richmenu', {
+    method: 'post', contentType: 'application/json', headers: auth, payload: JSON.stringify(menu), muteHttpExceptions: true
+  });
+  if (created.getResponseCode() !== 200) throw new Error('リッチメニューを作れませんでした：' + created.getContentText());
+  var id = JSON.parse(created.getContentText()).richMenuId;
+
+  var image = UrlFetchApp.fetch(prop_('RICHMENU_IMAGE_URL', RICHMENU_IMAGE_URL)).getBlob();
+  var up = UrlFetchApp.fetch('https://api-data.line.me/v2/bot/richmenu/' + id + '/content', {
+    method: 'post', contentType: 'image/jpeg', headers: auth, payload: image.getBytes(), muteHttpExceptions: true
+  });
+  if (up.getResponseCode() !== 200) throw new Error('画像を登録できませんでした：' + up.getContentText());
+
+  var def = UrlFetchApp.fetch('https://api.line.me/v2/bot/user/all/richmenu/' + id, { method: 'post', headers: auth, muteHttpExceptions: true });
+  if (def.getResponseCode() !== 200) throw new Error('既定のメニューにできませんでした：' + def.getContentText());
+  console.log('リッチメニューを登録しました：' + id);
 }
 
 // ===== 最初に1回だけ実行する =====

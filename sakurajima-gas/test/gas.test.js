@@ -49,7 +49,7 @@ function makeGas({ props = {}, routes = {} } = {}) {
     },
     UrlFetchApp: {
       fetch: (url, opt = {}) => {
-        const payload = opt.payload ? JSON.parse(opt.payload) : null;
+        const payload = typeof opt.payload === 'string' ? JSON.parse(opt.payload) : opt.payload ?? null;
         calls.push({ url, payload, headers: opt.headers || {} });
         const all = { ...quotaRoutes(), ...routes };
         const route = Object.keys(all).sort((a, b) => b.length - a.length).find((k) => url.startsWith(k));
@@ -91,7 +91,7 @@ test('友だち追加：隼人が「あいがとさげもす」とあいさつ',
   assert.deepEqual(msg.sender, { name: '薩摩剣士隼人', iconUrl: 'https://example.com/hayato.png' });
 });
 
-test('トーク：隼人がClaudeで答え、状況を渡している', () => {
+test('トーク：つんつんがClaudeで答え、状況を渡している', () => {
   const { ctx, calls } = makeGas({ routes: { 'https://api.anthropic.com': claudeReply('まだ記録がなかど！') } });
   ctx.doPost({ postData: { contents: JSON.stringify({ events: [{ type: 'message', replyToken: 'r1', source: { type: 'user', userId: 'U1' }, message: { type: 'text', text: '最後の爆発は？' } }] }) } });
   const ai = calls.find((c) => c.url.includes('anthropic'));
@@ -99,7 +99,7 @@ test('トーク：隼人がClaudeで答え、状況を渡している', () => {
   assert.match(ai.payload.system[1].text, /最後の噴火：記録なし/);
   const rep = calls.find((c) => c.url.endsWith('/message/reply'));
   assert.equal(rep.payload.messages[0].text, 'まだ記録がなかど！');
-  assert.equal(rep.payload.messages[0].sender.name, '薩摩剣士隼人');
+  assert.equal(rep.payload.messages[0].sender.name, '薩摩犬つんつん');
 });
 
 test('爆発：つんつんがAIの文でお知らせし、事実は気象庁のまま。2回目は送らない', () => {
@@ -218,7 +218,7 @@ test('配信数が足りないときは送らない（重大な通知のぶん�
   assert.equal(rows[1][6], '見送り（配信数が足りない）');
 });
 
-test('噴火警戒レベルの引上げは、残りがあれば必ず隼人が知らせる（AIは使わない）', () => {
+test('噴火警戒レベルの引上げは、残りがあれば必ずつんつんが知らせる（AIは使わない）', () => {
   const level = fx('vfvo51_sakurajima.xml')
     .replace(/火山の状況に関する解説情報/g, '噴火警報・予報')
     .replace(/<Name>レベル３（入山規制）<\/Name>\s*<Code>13<\/Code>\s*<Condition>継続<\/Condition>/g, '<Name>レベル４（高齢者等避難）</Name><Code>14</Code><Condition>引上げ</Condition>')
@@ -234,7 +234,7 @@ test('噴火警戒レベルの引上げは、残りがあれば必ず隼人が�
   ctx.checkEruptions();
   const b = broadcasts(calls);
   assert.equal(b.length, 1);
-  assert.equal(b[0].payload.messages[0].sender.name, '薩摩剣士隼人');
+  assert.equal(b[0].payload.messages[0].sender.name, '薩摩犬つんつん');
   assert.match(b[0].payload.messages[0].text, /レベル３（入山規制） → レベル４（高齢者等避難）/);
   assert.equal(calls.filter((c) => c.url.includes('anthropic')).length, 0);
   assert.equal(rows[1][6], '通知（レベル引上げ）');
@@ -250,4 +250,35 @@ test('YouTubeのライブ映像のURLに変えられる', () => {
   const { ctx, calls } = makeGas({ props: { LIVE_URL: 'https://www.youtube.com/watch?v=xxxx' }, routes: jmaRoutes(withPlume(3200)) });
   ctx.checkEruptions();
   assert.match(broadcasts(calls)[0].payload.messages[0].text, /▶ ライブ映像：https:\/\/www\.youtube\.com\/watch\?v=xxxx/);
+});
+
+test('リッチメニューの「使い方」は決まった文で答える（AIを使わない）', () => {
+  const { ctx, calls } = makeGas();
+  ctx.doPost({ postData: { contents: JSON.stringify({ events: [{ type: 'message', replyToken: 'r', source: { type: 'user', userId: 'U1' }, message: { type: 'text', text: '使い方' } }] }) } });
+  assert.equal(calls.filter((c) => c.url.includes('anthropic')).length, 0);
+  assert.match(calls.find((c) => c.url.endsWith('/message/reply')).payload.messages[0].text, /使い方だワン/);
+  assert.equal(calls.find((c) => c.url.endsWith("/message/reply")).payload.messages[0].sender.name, "薩摩犬つんつん");
+});
+
+test('リッチメニューの登録：5つのボタンと画像を送り、既定にする', () => {
+  const { ctx, calls } = makeGas({
+    routes: {
+      'https://api.line.me/v2/bot/richmenu/list': () => ({ body: JSON.stringify({ richmenus: [{ name: '桜島爆発速報所', richMenuId: 'old' }] }) }),
+      'https://api.line.me/v2/bot/richmenu': () => ({ body: JSON.stringify({ richMenuId: 'new1' }) }),
+      'https://tedsart.vercel.app/': () => ({ body: '' }),
+    },
+  });
+  // 画像の取得は getBlob を使うので偽物を足す
+  const orig = ctx.UrlFetchApp.fetch;
+  ctx.UrlFetchApp.fetch = (url, opt) => {
+    const r = orig(url, opt);
+    r.getBlob = () => ({ getBytes: () => [1, 2, 3] });
+    return r;
+  };
+  ctx.setupRichMenu();
+  const create = calls.find((c) => c.url === 'https://api.line.me/v2/bot/richmenu');
+  assert.equal(create.payload.areas.length, 5);
+  assert.equal(create.payload.areas[0].action.uri, 'https://boom.nail-college.site/');
+  assert.ok(calls.some((c) => c.url === 'https://api.line.me/v2/bot/richmenu/old'));
+  assert.ok(calls.some((c) => c.url === 'https://api.line.me/v2/bot/user/all/richmenu/new1'));
 });
