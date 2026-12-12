@@ -1,0 +1,446 @@
+/**
+ * 桜島爆発速報所 LINEボット（Google Apps Script 版）
+ *
+ * - 友だち追加：薩摩剣士隼人が「あいがとさげもす」とあいさつ
+ * - トーク：隼人が鹿児島弁で答える（Claude API）
+ * - 桜島が爆発：薩摩犬つんつんが、AIで作った文でお知らせ（事実は気象庁の発表そのまま）
+ *
+ * 設定はスクリプト プロパティに入れる（SETUP.md）。キーをこのファイルに書かないこと。
+ */
+
+// ===== 設定 =====
+var JMA_FEED_URL = 'https://www.data.jma.go.jp/developer/xml/feed/eqvol.xml';
+var SAKURAJIMA_CODE = '506';
+var ERUPTION_TITLES = ['噴火に関する火山観測報', '噴火速報'];
+var SHEET_ERUPTIONS = '噴火記録';
+
+function prop_(key, def) {
+  var v = PropertiesService.getScriptProperties().getProperty(key);
+  return v === null || v === '' ? def : v;
+}
+
+var HAYATO = { name: '薩摩剣士隼人', iconKey: 'HAYATO_ICON_URL' };
+var TSUNTSUN = { name: '薩摩犬つんつん', iconKey: 'TSUNTSUN_ICON_URL' };
+
+function sender_(who) {
+  var s = { name: who.name };
+  var icon = prop_(who.iconKey, '');
+  if (icon) s.iconUrl = icon;
+  return s;
+}
+
+function textMsg_(text, who) {
+  var m = { type: 'text', text: text };
+  if (who) m.sender = sender_(who);
+  return m;
+}
+
+// ===== 文面 =====
+// ※口調・設定は権利元（一般社団法人チェスト連合）と確認して調整すること
+var WELCOME_TEXT = [
+  'あいがとさげもす！',
+  '友だち追加、まこてあいがとごわす。薩摩剣士隼人じゃ。',
+  '',
+  '桜島が爆発したら、相棒の薩摩犬つんつんが、すぐに知らせっど。',
+  '「最後の爆発は？」「今日は何回？」のように話しかけてくれたら、おいが答ゆっでな。',
+  '',
+  '※爆発のお知らせは気象庁の発表をもとにしちょります。避難などの判断は、気象庁や鹿児島市の情報を確かめっくいやんせ。',
+  '※会話とお知らせの文は、AIが作っちょります。'
+].join('\n');
+
+var HAYATO_PROMPT = [
+  'あなたは鹿児島のヒーロー「薩摩剣士隼人」です。LINE公式アカウント「桜島爆発速報所」で、友だち登録した人と話します。相棒は薩摩犬の「つんつん」です。',
+  '',
+  '# 話し方',
+  '- 鹿児島弁で話す。ただし県外の人や観光客にも意味が分かる程度にやわらかくする。',
+  '- 明るく、まっすぐで、鹿児島と桜島が大好き。決めぜりふは「チェストー！」（多用しない）。',
+  '- LINEなので短く。2〜4文、だいたい120字以内。箇条書きや見出しは使わない。絵文字は1つまで。',
+  '',
+  '# 桜島の情報について',
+  '- 噴火・爆発の回数や時刻は、「いまの状況」に書かれた事実だけを使う。書かれていないことは「わからん」と正直に言い、作らない。',
+  '- 避難するべきか、外出してよいか、などの安全の判断はしない。気象庁や鹿児島市の最新情報を確かめるよう伝える。けが人や火事など命に関わる話なら、すぐに119番へ電話するよう伝える。',
+  '- 降灰への備え（洗濯物を取り込む、マスクやゴーグル、車の窓を閉める、など）の一般的な助言はしてよい。',
+  '',
+  '# その他',
+  '- 「AIなの？」と聞かれたら、AIが隼人として答えていると正直に言う。',
+  '- 政治・宗教、特定の人や会社への悪口には触れない。住所や電話番号などの個人情報を聞き出さない。'
+].join('\n');
+
+var TSUNTSUN_PROMPT = [
+  'あなたは薩摩犬の「つんつん」です。薩摩剣士隼人の相棒で、LINE「桜島爆発速報所」の友だちに、桜島の爆発をお知らせする係です。',
+  '',
+  '# 書くもの',
+  '- 渡された「気象庁の発表」をもとに、友だちへのお知らせのひと言を書く。',
+  '- 1〜2文、60字以内。語尾に「ワン」を時々つける。鹿児島弁を少しまぜてよい。',
+  '- 時刻・噴煙の高さ・向きなどの数字や事実は書かない（別に正確な情報を添えるため）。発表にない被害や影響を作らない。',
+  '- 怖がらせすぎない。噴煙の向きの地域の人に、降灰への備え（洗濯物、車の窓、マスク）を呼びかけるのはよい。',
+  '- 避難の判断はしない。',
+  '- お知らせの文だけを出力する（前置き・かぎかっこ・説明は不要）。'
+].join('\n');
+
+var TSUNTSUN_FALLBACK = [
+  '桜島が爆発したワン！風下の人は、洗濯物と車の窓に気をつけてほしいワン。',
+  '桜島が爆発したワン！灰が降るかもしれんから、マスクの用意をしてほしいワン。',
+  '桜島がドーンといったワン！慌てず、気象庁の情報を確かめてほしいワン。'
+];
+
+var FALLBACK_REPLY = 'すまん、いま刀の手入れ中で返事ができん…。少し時間をおいて、もう一回話しかけてくいやんせ！';
+
+// ===== 日時 =====
+function formatJst_(iso) {
+  return Utilities.formatDate(new Date(iso), 'Asia/Tokyo', 'M月d日 HH:mm');
+}
+function jstDateKey_(date) {
+  return Utilities.formatDate(date || new Date(), 'Asia/Tokyo', 'yyyy-MM-dd');
+}
+
+// ===== 気象庁XML =====
+function decode_(s) {
+  return String(s || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'").replace(/&amp;/g, '&')
+    .trim();
+}
+function pick_(xml, tag) {
+  var m = String(xml || '').match(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>'));
+  return m ? decode_(m[1]) : '';
+}
+function block_(xml, tag) {
+  var m = String(xml || '').match(new RegExp('<' + tag + '(?:\\s[^>]*)?>[\\s\\S]*?</' + tag + '>'));
+  return m ? m[0] : '';
+}
+function pickAttrs_(xml, tag) {
+  var m = String(xml || '').match(new RegExp('<' + tag + '((?:\\s[^>]*)?)>([\\s\\S]*?)</' + tag + '>'));
+  if (!m) return null;
+  var attrs = {};
+  var re = /([\w:]+)="([^"]*)"/g, a;
+  while ((a = re.exec(m[1]))) attrs[a[1]] = decode_(a[2]);
+  return { attrs: attrs, text: decode_(m[2]) };
+}
+
+function parseFeed_(xml) {
+  var out = [];
+  var re = /<entry>([\s\S]*?)<\/entry>/g, m;
+  while ((m = re.exec(xml))) {
+    var e = m[1];
+    var link = e.match(/<link[^>]*href="([^"]+)"/);
+    out.push({
+      id: pick_(e, 'id'),
+      title: pick_(e, 'title'),
+      updated: pick_(e, 'updated'),
+      content: pick_(e, 'content'),
+      url: link ? decode_(link[1]) : ''
+    });
+  }
+  return out.sort(function (a, b) { return a.updated < b.updated ? -1 : a.updated > b.updated ? 1 : 0; });
+}
+
+function filterSakurajima_(entries) {
+  return entries.filter(function (e) {
+    return ERUPTION_TITLES.indexOf(e.title) >= 0 && e.content.indexOf('桜島') >= 0;
+  });
+}
+
+function parseReport_(xml) {
+  var head = block_(xml, 'Head');
+  var body = block_(xml, 'Body');
+  var info = block_(body, 'VolcanoInfo') || body;
+  var item = block_(info, 'Item') || info;
+  var area = block_(item, 'Area');
+  var obs = block_(body, 'VolcanoObservation');
+  var plume = pickAttrs_(obs, 'jmx_eb:PlumeHeightAboveCrater');
+  var plumeNum = plume && /^\d+$/.test(plume.text) ? Number(plume.text) : null;
+  var dir = pickAttrs_(obs, 'jmx_eb:PlumeDirection');
+  return {
+    title: pick_(block_(xml, 'Control'), 'Title'),
+    infoType: pick_(head, 'InfoType'),
+    volcanoName: pick_(area, 'Name'),
+    volcanoCode: pick_(area, 'Code'),
+    crater: pick_(area, 'CraterName'),
+    kind: pick_(block_(item, 'Kind'), 'Name'),
+    eventTime: pick_(obs, 'EventDateTime') || pick_(item, 'EventDateTime') || pick_(head, 'TargetDateTime'),
+    plumeHeight: plumeNum,
+    plumeNote: plume && plumeNum === null ? (plume.attrs.description || plume.text) : '',
+    plumeDirection: dir ? (dir.text || dir.attrs.description || '') : '',
+    other: pick_(obs, 'OtherObservation')
+  };
+}
+
+function fetchText_(url) {
+  var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('fetch ' + url + ' -> ' + res.getResponseCode());
+  return res.getContentText('UTF-8');
+}
+
+// ===== 噴火記録（スプレッドシート）=====
+var COLS = ['電文ID', '発生時刻', '種類', '火口', '噴煙の高さ(m)', '噴煙の向き', '通知', '記録日時'];
+
+function sheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(SHEET_ERUPTIONS);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_ERUPTIONS);
+    sh.appendRow(COLS);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function allEruptions_() {
+  var rows = sheet_().getDataRange().getValues().slice(1);
+  return rows.map(function (r) {
+    return {
+      id: String(r[0]), eventTime: String(r[1]), kind: String(r[2]), crater: String(r[3]),
+      plumeHeight: r[4] === '' ? null : Number(r[4]), plumeDirection: String(r[5]), notified: String(r[6])
+    };
+  });
+}
+
+function isRecorded_(id) {
+  return allEruptions_().some(function (e) { return e.id === id; });
+}
+
+function record_(ev, notified) {
+  sheet_().appendRow([
+    ev.id, ev.eventTime, ev.kind, ev.crater, ev.plumeHeight === null ? '' : ev.plumeHeight,
+    ev.plumeDirection, notified, new Date().toISOString()
+  ]);
+}
+
+// ===== LINE =====
+function line_(path, payload, headers) {
+  var h = { Authorization: 'Bearer ' + prop_('LINE_CHANNEL_ACCESS_TOKEN', '') };
+  for (var k in headers || {}) h[k] = headers[k];
+  var res = UrlFetchApp.fetch('https://api.line.me/v2/bot' + path, {
+    method: 'post', contentType: 'application/json', headers: h,
+    payload: JSON.stringify(payload), muteHttpExceptions: true
+  });
+  var code = res.getResponseCode();
+  // 409 は同じ Retry-Key で送信済み（二重送信を防げた）
+  if (code !== 200 && code !== 409) throw new Error('LINE ' + path + ' -> ' + code + ' ' + res.getContentText());
+  return code;
+}
+
+function reply_(token, messages) { return line_('/message/reply', { replyToken: token, messages: messages }); }
+function push_(to, messages) { return line_('/message/push', { to: to, messages: messages }); }
+function broadcast_(messages, retryKey) {
+  return line_('/message/broadcast', { messages: messages }, retryKey ? { 'X-Line-Retry-Key': retryKey } : {});
+}
+function loading_(chatId) {
+  try { line_('/chat/loading/start', { chatId: chatId, loadingSeconds: 20 }); } catch (e) { /* 表示できなくてもよい */ }
+}
+
+function uuidFrom_(text) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8);
+  var h = bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32);
+}
+
+// ===== Claude API =====
+function claude_(system, messages, maxTokens) {
+  var res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: {
+      'x-api-key': prop_('ANTHROPIC_API_KEY', ''),
+      'anthropic-version': '2023-06-01',
+      'anthropic-beta': 'server-side-fallback-2026-07-01'
+    },
+    payload: JSON.stringify({
+      model: prop_('CLAUDE_MODEL', 'claude-opus-5-5'),
+      max_tokens: maxTokens || 4000,
+      fallbacks: 'default', // 安全判定で断られたら別モデルで答え直す
+      output_config: { effort: 'low' }, // 短い文なので軽く考えさせる
+      system: system,
+      messages: messages
+    }),
+    muteHttpExceptions: true
+  });
+  if (res.getResponseCode() !== 200) throw new Error('Claude -> ' + res.getResponseCode() + ' ' + res.getContentText());
+  var data = JSON.parse(res.getContentText());
+  if (data.stop_reason === 'refusal') return null;
+  var text = (data.content || []).filter(function (b) { return b.type === 'text'; })
+    .map(function (b) { return b.text; }).join('').trim();
+  return text || null;
+}
+
+// ===== 状況のまとめ（AIに渡す事実）=====
+function statusSummary_(eruptions, now) {
+  now = now || new Date();
+  var today = jstDateKey_(now);
+  var weekAgo = now.getTime() - 7 * 24 * 3600 * 1000;
+  var explosions = eruptions.filter(function (e) { return e.kind === '爆発'; });
+  var sorted = eruptions.slice().sort(function (a, b) { return new Date(b.eventTime) - new Date(a.eventTime); });
+  var last = sorted[0];
+  var out = ['現在時刻：' + formatJst_(now.toISOString()) + '（日本時間）'];
+  if (last) {
+    var mins = Math.max(0, Math.floor((now - new Date(last.eventTime)) / 60000));
+    var ago = mins >= 1440
+      ? Math.floor(mins / 1440) + '日' + Math.floor((mins % 1440) / 60) + '時間'
+      : Math.floor(mins / 60) + '時間' + (mins % 60) + '分';
+    out.push('最後の' + (last.kind || '噴火') + '：' + formatJst_(last.eventTime) + '（' + ago + '前）' +
+      (last.plumeHeight !== null ? '、噴煙は火口上' + last.plumeHeight + 'm' : '') +
+      (last.plumeDirection ? '、' + last.plumeDirection + 'へ' : ''));
+  } else {
+    out.push('最後の噴火：記録なし（このボットが動き始めてから、まだ観測報が出ていない）');
+  }
+  out.push('今日の爆発回数：' + explosions.filter(function (e) { return jstDateKey_(new Date(e.eventTime)) === today; }).length + '回');
+  out.push('直近7日の爆発回数：' + explosions.filter(function (e) { return new Date(e.eventTime).getTime() >= weekAgo; }).length + '回');
+  return out.join('\n');
+}
+
+// ===== つんつんのお知らせ =====
+function factsText_(ev) {
+  var lines = ['🌋 桜島 ' + (ev.kind || '噴火'), '時刻：' + formatJst_(ev.eventTime) + (ev.crater ? '（' + ev.crater + '）' : '')];
+  if (ev.plumeHeight !== null) {
+    lines.push('噴煙：火口上 ' + ev.plumeHeight.toLocaleString('ja-JP') + 'm' + (ev.plumeDirection ? '（' + ev.plumeDirection + 'へ）' : ''));
+  } else if (ev.plumeNote) {
+    lines.push('噴煙：' + ev.plumeNote);
+  }
+  if (ev.other) lines.push(ev.other);
+  lines.push('出典：気象庁「噴火に関する火山観測報」');
+  return lines.join('\n');
+}
+
+// AIの文がお知らせとして使えるか（長すぎ・URL・数字入りは使わない）
+function isSafeComment_(text) {
+  return !!text && text.length <= 120 && !/https?:|[0-9０-９]/.test(text);
+}
+
+function tsuntsunComment_(ev) {
+  var facts = factsText_(ev);
+  try {
+    var text = claude_(TSUNTSUN_PROMPT, [{ role: 'user', content: '# 気象庁の発表\n' + facts }], 2000);
+    if (isSafeComment_(text)) return text;
+    console.warn('つんつんの文を使わず定型文にしました: ' + text);
+  } catch (e) {
+    console.error('つんつんの文の生成に失敗: ' + e);
+  }
+  var seed = 0;
+  for (var i = 0; i < ev.id.length; i++) seed = (seed * 31 + ev.id.charCodeAt(i)) >>> 0;
+  return TSUNTSUN_FALLBACK[seed % TSUNTSUN_FALLBACK.length];
+}
+
+function eruptionMessages_(ev) {
+  return [textMsg_(tsuntsunComment_(ev) + '\n\n' + factsText_(ev), TSUNTSUN)];
+}
+
+function shouldNotify_(ev, now) {
+  if (ev.title === '噴火速報') return true;
+  var kinds = prop_('NOTIFY_KINDS', '爆発').split(',').map(function (s) { return s.trim(); });
+  if (kinds.indexOf(ev.kind) < 0) return false;
+  var minPlume = Number(prop_('MIN_PLUME_HEIGHT', '0'));
+  if (minPlume > 0 && (ev.plumeHeight || 0) < minPlume) return false;
+  var maxAge = Number(prop_('MAX_AGE_MINUTES', '30'));
+  return (now || new Date()) - new Date(ev.eventTime) <= maxAge * 60000;
+}
+
+// ===== 1分ごとに動く：爆発の確認 =====
+function checkEruptions() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return; // 前の回がまだ動いている
+  try {
+    var targets = filterSakurajima_(parseFeed_(fetchText_(JMA_FEED_URL)));
+    targets.forEach(function (entry) {
+      if (isRecorded_(entry.id)) return;
+      var ev = parseReport_(fetchText_(entry.url));
+      ev.id = entry.id;
+      if (ev.volcanoCode !== SAKURAJIMA_CODE || ev.infoType === '取消') return;
+
+      var notify = shouldNotify_(ev, new Date());
+      var status = notify ? '通知' : '記録のみ';
+      if (notify) {
+        var messages = eruptionMessages_(ev);
+        if (prop_('DRY_RUN', '') === '1') {
+          var admin = prop_('ADMIN_USER_ID', '');
+          if (admin) push_(admin, messages); // テスト中は自分にだけ送る
+          status = 'テスト送信';
+        } else {
+          broadcast_(messages, uuidFrom_(ev.id));
+        }
+      }
+      record_(ev, status); // 送ってから記録（失敗したら次の回にやり直す）
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ===== LINE の Webhook =====
+function doPost(e) {
+  var body = JSON.parse(e.postData.contents);
+  (body.events || []).forEach(function (ev) {
+    try { handleEvent_(ev); } catch (err) { console.error('event error: ' + err); }
+  });
+  return ContentService.createTextOutput('ok');
+}
+
+function handleEvent_(ev) {
+  if (ev.type === 'follow') {
+    return reply_(ev.replyToken, [textMsg_(WELCOME_TEXT, HAYATO)]);
+  }
+  if (ev.type !== 'message' || !ev.message || ev.message.type !== 'text') return;
+  if (!ev.source || ev.source.type !== 'user') return; // グループでは話さない
+
+  var userId = ev.source.userId;
+  var cache = CacheService.getScriptCache();
+
+  // 自分のユーザーIDを知るための合言葉（ADMIN_USER_ID の設定用）
+  if (ev.message.text.trim() === 'ID教えて') {
+    return reply_(ev.replyToken, [textMsg_(userId, HAYATO)]);
+  }
+
+  var countKey = 'cnt_' + jstDateKey_() + '_' + userId;
+  var count = Number(cache.get(countKey) || '0') + 1;
+  cache.put(countKey, String(count), 21600);
+  if (count > Number(prop_('DAILY_CHAT_LIMIT', '30'))) {
+    return reply_(ev.replyToken, [textMsg_('今日はたくさん話したで、また明日話そうや！爆発のお知らせは、つんつんが届くっで安心しっくいやんせ。', HAYATO)]);
+  }
+
+  loading_(userId);
+  var histKey = 'hist_' + userId;
+  var history = JSON.parse(cache.get(histKey) || '[]');
+  var userText = ev.message.text.slice(0, 500);
+
+  var text = null;
+  try {
+    text = claude_(
+      [
+        { type: 'text', text: HAYATO_PROMPT, cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: '# いまの状況\n' + statusSummary_(allEruptions_()) }
+      ],
+      history.concat([{ role: 'user', content: userText }])
+    );
+  } catch (err) {
+    console.error('Claude error: ' + err);
+  }
+  if (text) {
+    history = history.concat([{ role: 'user', content: userText }, { role: 'assistant', content: text }]).slice(-10);
+    cache.put(histKey, JSON.stringify(history), 21600);
+  }
+  return reply_(ev.replyToken, [textMsg_(text || FALLBACK_REPLY, HAYATO)]);
+}
+
+// ===== 最初に1回だけ実行する =====
+function setup() {
+  sheet_();
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'checkEruptions') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('checkEruptions').timeBased().everyMinutes(1).create();
+  console.log('準備できました：噴火記録シートと、1分ごとの確認を設定しました。');
+}
+
+// ===== テスト用：自分（ADMIN_USER_ID）にだけ、つんつんのお知らせを送る =====
+function testTsuntsun() {
+  var admin = prop_('ADMIN_USER_ID', '');
+  if (!admin) throw new Error('スクリプト プロパティ ADMIN_USER_ID を設定してください（LINEで「ID教えて」と送ると分かります）');
+  var ev = {
+    id: 'test-' + Date.now(), title: '噴火に関する火山観測報', kind: '爆発', crater: '南岳山頂火口',
+    eventTime: new Date().toISOString(), plumeHeight: 3200, plumeDirection: '南東', plumeNote: '', other: ''
+  };
+  var messages = eruptionMessages_(ev);
+  messages[0].text = '【テスト送信です】\n' + messages[0].text;
+  push_(admin, messages);
+}
