@@ -23,7 +23,7 @@ LINEの「アイコンと名前の切り替え（sender）」で、同じアカ�
 | `LINE_CHANNEL_ACCESS_TOKEN` | LINE Developers → Messaging API設定 → チャネルアクセストークン（長期） |
 | `ANTHROPIC_API_KEY` | Claude Console（platform.claude.com）で作ったAPIキー |
 | `HAYATO_ICON_URL` | 隼人のアイコン画像のURL（https、正方形のPNG、1MB以下） |
-| `TSUNTSUN_ICON_URL` | つんつんのアイコン画像のURL（同上） |
+| `TSUNTSUN_ICON_URL` | `https://tedsart.vercel.app/img/line/tsuntsun.png`（mainに反映後に使える） |
 | `DRY_RUN` | 最初は `1`（友だち全員には送らず、自分にだけ送る） |
 | `ADMIN_USER_ID` | 自分のLINEユーザーID（手順5で調べる） |
 
