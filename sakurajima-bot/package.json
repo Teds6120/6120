@@ -1,0 +1,17 @@
+{
+  "name": "sakurajima-bot",
+  "private": true,
+  "type": "module",
+  "description": "桜島爆発速報所 LINEボット（爆発通知＋薩摩剣士隼人のAI会話）",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check:live": "DRY_RUN=1 node scripts/check-live.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@vercel/functions": "^4.0.0"
+  }
+}

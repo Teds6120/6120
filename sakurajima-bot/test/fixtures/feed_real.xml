@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" lang="ja">
+  <title>長期（地震火山）</title>
+  <subtitle>JMAXML publishing feed</subtitle>
+  <updated>2026-12-12T20:00:53+09:00</updated>
+  <id>https://www.data.jma.go.jp/developer/xml/feed/eqvol.xml#long_1797073253</id>
+  <link rel="related" href="https://www.jma.go.jp/"/>
+  <link rel="self" href="https://www.data.jma.go.jp/developer/xml/feed/eqvol.xml"/>
+  <link rel="hub" href="http://alert-hub.appspot.com/"/>
+  <rights type="html"><![CDATA[
+<a href="https://www.jma.go.jp/jma/kishou/info/coment.html">利用規約</a>,
+<a href="https://www.jma.go.jp/jma/en/copyright.html">Terms of Use</a>
+]]></rights>
+  <entry>
+    <title>火山の状況に関する解説情報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261211070252_0_VFVO51_400000.xml</id>
+    <updated>2026-12-11T07:02:52Z</updated>
+    <author>
+      <name>福岡管区気象台　鹿児島地方気象台</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261211070252_0_VFVO51_400000.xml"/>
+    <content type="text">【火山名  桜島  火山の状況に関する解説情報】＜火口周辺警報（噴火警戒レベル３、入山規制）が継続＞
+　１２月７日から１１日１５時までの桜島の活動状況をお知らせします。南岳山頂火口及び昭和火口から１ｋｍを超えて飛散する大きな噴石や小規模な火砕流を伴う噴火が発生するおそれがあります。</content>
+  </entry>
+<entry>
+    <title>震度速報</title>
+    <id>https://www.data.jma.go.jp/developer/xml/data/20261211130108_0_VXSE51_270000.xml</id>
+    <updated>2026-12-11T13:01:07Z</updated>
+    <author>
+      <name>気象庁</name>
+    </author>
+    <link type="application/xml" href="https://www.data.jma.go.jp/developer/xml/data/20261211130108_0_VXSE51_270000.xml"/>
+    <content type="text">【震度速報】１１日２１時５８分ころ、地震による強い揺れを感じました。震度３以上が観測された地域をお知らせします。</content>
+  </entry>
+</feed>
