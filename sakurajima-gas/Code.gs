@@ -298,9 +298,11 @@ function statusSummary_(eruptions, now) {
 }
 
 // ===== つんつんのお知らせ =====
+// ライブ映像の案内（既定は桜島爆発速報所のサイト。3か所のカメラと最新の記録が見られる）
+var DEFAULT_LIVE_URL = 'https://boom.nail-college.site/';
 function liveLine_() {
-  var url = prop_('YOUTUBE_LIVE_URL', '');
-  return url ? '▶ ライブ映像：' + url : '';
+  var url = prop_('LIVE_URL', prop_('YOUTUBE_LIVE_URL', DEFAULT_LIVE_URL));
+  return url === 'none' ? '' : '▶ ライブ映像：' + url;
 }
 
 function factsText_(ev) {

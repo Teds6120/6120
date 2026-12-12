@@ -26,7 +26,7 @@ LINEの「アイコンと名前の切り替え（sender）」で、同じアカ�
 | `TSUNTSUN_ICON_URL` | `https://tedsart.vercel.app/img/line/tsuntsun.png`（mainに反映後に使える） |
 | `DRY_RUN` | 最初は `1`（友だち全員には送らず、自分にだけ送る） |
 | `ADMIN_USER_ID` | 自分のLINEユーザーID（手順5で調べる） |
-| `YOUTUBE_LIVE_URL` | 桜島のライブ映像（YouTube）のURL。通知の最後に付きます |
+| `LIVE_URL` | 省略可。通知の最後に付けるライブ映像のURL。既定は `https://boom.nail-college.site/`（3か所のカメラと最新の記録が見られる）。YouTubeを直接開かせるなら `https://www.youtube.com/watch?v=uCbr0YLxsac`（財宝公式チャンネル・鹿児島市から）。付けないなら `none` |
 
 省略できるもの：`CLAUDE_MODEL`（既定 `claude-opus-5-5`。費用を抑えるなら `claude-haiku-5-5`）、`DAILY_CHAT_LIMIT`（既定 `30`）。通知の条件は次の「通知の条件」を参照。
 

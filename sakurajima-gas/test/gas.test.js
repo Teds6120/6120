@@ -240,8 +240,14 @@ test('噴火警戒レベルの引上げは、残りがあれば必ず隼人が�
   assert.equal(rows[1][6], '通知（レベル引上げ）');
 });
 
-test('YouTubeのライブ映像のURLを添える', () => {
-  const { ctx, calls } = makeGas({ props: { YOUTUBE_LIVE_URL: 'https://www.youtube.com/watch?v=xxxx' }, routes: jmaRoutes(withPlume(3200)) });
+test('ライブ映像は、既定で桜島爆発速報所のサイトを案内する', () => {
+  const { ctx, calls } = makeGas({ routes: jmaRoutes(withPlume(3200)) });
+  ctx.checkEruptions();
+  assert.match(broadcasts(calls)[0].payload.messages[0].text, /▶ ライブ映像：https:\/\/boom\.nail-college\.site\//);
+});
+
+test('YouTubeのライブ映像のURLに変えられる', () => {
+  const { ctx, calls } = makeGas({ props: { LIVE_URL: 'https://www.youtube.com/watch?v=xxxx' }, routes: jmaRoutes(withPlume(3200)) });
   ctx.checkEruptions();
   assert.match(broadcasts(calls)[0].payload.messages[0].text, /▶ ライブ映像：https:\/\/www\.youtube\.com\/watch\?v=xxxx/);
 });
