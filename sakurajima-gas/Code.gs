@@ -88,6 +88,16 @@ var TSUNTSUN_FALLBACK = [
   '桜島がドーンといったワン！慌てず、気象庁の情報を確かめてほしいワン。'
 ];
 
+var USAGE_TEXT = [
+  '桜島爆発速報所の使い方じゃ！',
+  '',
+  '🌋 大きな爆発（噴煙が火口上3,000m以上）があったら、つんつんが知らせっど。',
+  '🎥 「いまの桜島」で、ライブ映像と爆発の記録が見らるっ。',
+  '💬 「最後の爆発は？」「今日は何回？」など、おいに話しかけてくいやんせ。',
+  '',
+  '※避難などの判断は、気象庁や鹿児島市の情報を確かめっくいやんせ。'
+].join('\n');
+
 var FALLBACK_REPLY = 'すまん、いま刀の手入れ中で返事ができん…。少し時間をおいて、もう一回話しかけてくいやんせ！';
 
 // ===== 日時 =====
@@ -511,6 +521,10 @@ function handleEvent_(ev) {
   if (ev.message.text.trim() === 'ID教えて') {
     return reply_(ev.replyToken, [textMsg_(userId, HAYATO)]);
   }
+  // リッチメニューの「使い方」は決まった文で答える（AIを使わない）
+  if (ev.message.text.trim() === '使い方') {
+    return reply_(ev.replyToken, [textMsg_(USAGE_TEXT, HAYATO)]);
+  }
 
   var countKey = 'cnt_' + jstDateKey_() + '_' + userId;
   var count = Number(cache.get(countKey) || '0') + 1;
@@ -541,6 +555,55 @@ function handleEvent_(ev) {
     cache.put(histKey, JSON.stringify(history), 21600);
   }
   return reply_(ev.replyToken, [textMsg_(text || FALLBACK_REPLY, HAYATO)]);
+}
+
+// ===== リッチメニューを登録する（最初に1回、画像を変えたときも実行）=====
+// 画像：2500×1686。左半分＝ライブ映像、右の4つ＝隼人への質問・使い方
+var RICHMENU_IMAGE_URL = 'https://tedsart.vercel.app/img/line/richmenu.jpg';
+
+function setupRichMenu() {
+  var token = prop_('LINE_CHANNEL_ACCESS_TOKEN', '');
+  var auth = { Authorization: 'Bearer ' + token };
+  var live = prop_('LIVE_URL', prop_('YOUTUBE_LIVE_URL', DEFAULT_LIVE_URL));
+  if (live === 'none') live = DEFAULT_LIVE_URL;
+  var msg = function (text) { return { type: 'message', text: text }; };
+  var menu = {
+    size: { width: 2500, height: 1686 },
+    selected: true,
+    name: '桜島爆発速報所',
+    chatBarText: 'メニュー',
+    areas: [
+      { bounds: { x: 0, y: 0, width: 1100, height: 1686 }, action: { type: 'uri', uri: live } },
+      { bounds: { x: 1100, y: 0, width: 700, height: 843 }, action: msg('最後の爆発は？') },
+      { bounds: { x: 1800, y: 0, width: 700, height: 843 }, action: msg('今日は何回爆発した？') },
+      { bounds: { x: 1100, y: 843, width: 700, height: 843 }, action: msg('灰の備えを教えて') },
+      { bounds: { x: 1800, y: 843, width: 700, height: 843 }, action: msg('使い方') }
+    ]
+  };
+
+  // 前に作ったリッチメニューを消す
+  var list = JSON.parse(UrlFetchApp.fetch('https://api.line.me/v2/bot/richmenu/list', { headers: auth }).getContentText());
+  (list.richmenus || []).forEach(function (m) {
+    if (m.name === menu.name) {
+      UrlFetchApp.fetch('https://api.line.me/v2/bot/richmenu/' + m.richMenuId, { method: 'delete', headers: auth, muteHttpExceptions: true });
+    }
+  });
+
+  var created = UrlFetchApp.fetch('https://api.line.me/v2/bot/richmenu', {
+    method: 'post', contentType: 'application/json', headers: auth, payload: JSON.stringify(menu), muteHttpExceptions: true
+  });
+  if (created.getResponseCode() !== 200) throw new Error('リッチメニューを作れませんでした：' + created.getContentText());
+  var id = JSON.parse(created.getContentText()).richMenuId;
+
+  var image = UrlFetchApp.fetch(prop_('RICHMENU_IMAGE_URL', RICHMENU_IMAGE_URL)).getBlob();
+  var up = UrlFetchApp.fetch('https://api-data.line.me/v2/bot/richmenu/' + id + '/content', {
+    method: 'post', contentType: 'image/jpeg', headers: auth, payload: image.getBytes(), muteHttpExceptions: true
+  });
+  if (up.getResponseCode() !== 200) throw new Error('画像を登録できませんでした：' + up.getContentText());
+
+  var def = UrlFetchApp.fetch('https://api.line.me/v2/bot/user/all/richmenu/' + id, { method: 'post', headers: auth, muteHttpExceptions: true });
+  if (def.getResponseCode() !== 200) throw new Error('既定のメニューにできませんでした：' + def.getContentText());
+  console.log('リッチメニューを登録しました：' + id);
 }
 
 // ===== 最初に1回だけ実行する =====

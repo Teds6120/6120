@@ -49,7 +49,7 @@ function makeGas({ props = {}, routes = {} } = {}) {
     },
     UrlFetchApp: {
       fetch: (url, opt = {}) => {
-        const payload = opt.payload ? JSON.parse(opt.payload) : null;
+        const payload = typeof opt.payload === 'string' ? JSON.parse(opt.payload) : opt.payload ?? null;
         calls.push({ url, payload, headers: opt.headers || {} });
         const all = { ...quotaRoutes(), ...routes };
         const route = Object.keys(all).sort((a, b) => b.length - a.length).find((k) => url.startsWith(k));
@@ -250,4 +250,34 @@ test('YouTubeのライブ映像のURLに変えられる', () => {
   const { ctx, calls } = makeGas({ props: { LIVE_URL: 'https://www.youtube.com/watch?v=xxxx' }, routes: jmaRoutes(withPlume(3200)) });
   ctx.checkEruptions();
   assert.match(broadcasts(calls)[0].payload.messages[0].text, /▶ ライブ映像：https:\/\/www\.youtube\.com\/watch\?v=xxxx/);
+});
+
+test('リッチメニューの「使い方」は決まった文で答える（AIを使わない）', () => {
+  const { ctx, calls } = makeGas();
+  ctx.doPost({ postData: { contents: JSON.stringify({ events: [{ type: 'message', replyToken: 'r', source: { type: 'user', userId: 'U1' }, message: { type: 'text', text: '使い方' } }] }) } });
+  assert.equal(calls.filter((c) => c.url.includes('anthropic')).length, 0);
+  assert.match(calls.find((c) => c.url.endsWith('/message/reply')).payload.messages[0].text, /使い方じゃ/);
+});
+
+test('リッチメニューの登録：5つのボタンと画像を送り、既定にする', () => {
+  const { ctx, calls } = makeGas({
+    routes: {
+      'https://api.line.me/v2/bot/richmenu/list': () => ({ body: JSON.stringify({ richmenus: [{ name: '桜島爆発速報所', richMenuId: 'old' }] }) }),
+      'https://api.line.me/v2/bot/richmenu': () => ({ body: JSON.stringify({ richMenuId: 'new1' }) }),
+      'https://tedsart.vercel.app/': () => ({ body: '' }),
+    },
+  });
+  // 画像の取得は getBlob を使うので偽物を足す
+  const orig = ctx.UrlFetchApp.fetch;
+  ctx.UrlFetchApp.fetch = (url, opt) => {
+    const r = orig(url, opt);
+    r.getBlob = () => ({ getBytes: () => [1, 2, 3] });
+    return r;
+  };
+  ctx.setupRichMenu();
+  const create = calls.find((c) => c.url === 'https://api.line.me/v2/bot/richmenu');
+  assert.equal(create.payload.areas.length, 5);
+  assert.equal(create.payload.areas[0].action.uri, 'https://boom.nail-college.site/');
+  assert.ok(calls.some((c) => c.url === 'https://api.line.me/v2/bot/richmenu/old'));
+  assert.ok(calls.some((c) => c.url === 'https://api.line.me/v2/bot/user/all/richmenu/new1'));
 });

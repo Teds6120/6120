@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Maru;src:url(../fonts/ZenMaruGothic-Black.ttf);font-weight:900}
+@font-face{font-family:Maru;src:url(../fonts/ZenMaruGothic-Bold.ttf);font-weight:700}
+@font-face{font-family:Fude;src:url(../fonts/YujiBoku.ttf)}
+*{box-sizing:border-box;margin:0}
+body{width:2500px;height:1686px;overflow:hidden;font-family:Maru;background:#1d1a2e}
+.menu{position:relative;width:2500px;height:1686px;display:grid;grid-template-columns:1100px 700px 700px;grid-template-rows:843px 843px}
+
+/* 左：ライブ映像 */
+.live{grid-row:1/3;position:relative;overflow:hidden;
+  background:linear-gradient(180deg,#ff9a5a 0%,#ffc58a 38%,#ffe3b8 62%,#8fb3d9 63%,#4f7fb5 100%);}
+.live svg.mt{position:absolute;left:0;top:520px;width:1100px;height:500px}
+.live .title{position:absolute;left:70px;top:70px;color:#fff;text-shadow:0 6px 0 rgba(120,40,10,.35)}
+.live .title .s{font-size:64px;font-weight:700;letter-spacing:.08em}
+.live .title .b{font-family:Fude;font-size:150px;line-height:1.1;margin-top:6px}
+.live .play{position:absolute;left:70px;top:420px;display:flex;align-items:center;gap:22px;
+  background:#e8202e;color:#fff;font-size:66px;font-weight:900;padding:26px 50px;border-radius:999px;
+  box-shadow:0 10px 0 #8a0f18}
+.live .play i{display:inline-block;width:0;height:0;border-left:44px solid #fff;border-top:28px solid transparent;border-bottom:28px solid transparent}
+.live img.tsun{position:absolute;right:-10px;bottom:-40px;height:1040px}
+.live .rec{position:absolute;left:76px;bottom:70px;background:rgba(0,0,0,.55);color:#fff;font-size:44px;font-weight:700;
+  padding:14px 30px;border-radius:16px;display:flex;align-items:center;gap:16px}
+.live .rec b{width:26px;height:26px;border-radius:50%;background:#ff3b3b;display:inline-block}
+
+/* 右：ボタン */
+.btn{position:relative;margin:0;border-left:8px solid #1d1a2e;border-top:8px solid #1d1a2e;
+  background:#fff8ec;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;overflow:hidden}
+.btn .ic{width:300px;height:300px;border-radius:50%;display:grid;place-items:center;background:#ffe0b0;overflow:hidden;position:relative;flex:none}
+.btn .ic .face{width:300px;height:300px;background:url(../hayato_full.png) no-repeat;background-size:165%;background-position:50% 20%}
+.btn .ic .cal{position:absolute;left:0;right:0;top:118px;text-align:center;font-weight:900;font-size:78px;color:#2a2340}
+.btn .ic img{width:300px;height:300px;border-radius:50%;object-fit:cover}
+.btn .t{font-size:84px;font-weight:900;color:#2a2340;line-height:1.15;text-align:center}
+.btn .d{font-size:44px;font-weight:700;color:#8a6a4a}
+.btn.a{background:#fff3e0}.btn.b{background:#fdeee9}.btn.c{background:#eef4fb}.btn.d2{background:#eef8ee}
+</style></head>
+<body><div class="menu">
+
+  <div class="live">
+    <svg class="mt" viewBox="0 0 1100 500">
+      <defs><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4b5e"/><stop offset="1" stop-color="#3c2a3e"/></linearGradient></defs>
+      <!-- 噴煙 -->
+      <g fill="#d9cfc9" opacity=".92">
+        <circle cx="430" cy="40" r="90"/><circle cx="510" cy="-10" r="80"/><circle cx="370" cy="-20" r="70"/>
+        <circle cx="455" cy="120" r="60"/><circle cx="590" cy="30" r="70"/>
+      </g>
+      <path d="M0 330 L180 250 L300 200 L380 150 L430 160 L470 135 L540 170 L640 230 L800 290 L1100 340 L1100 500 L0 500Z" fill="url(#m)"/>
+      <path d="M380 150 L430 160 L470 135 L540 170 L500 175 L455 160 L420 175Z" fill="#8b6577"/>
+      <path d="M0 400 C200 380 400 420 600 395 C800 370 950 410 1100 390 L1100 500 L0 500Z" fill="#3f6fa6"/>
+    </svg>
+    <div class="title"><div class="s">桜島爆発速報所</div><div class="b">いまの桜島</div></div>
+    <div class="play"><i></i>ライブ映像を見る</div>
+    <img class="tsun" src="../tsuntsun_full_fixed.png">
+    <div class="rec"><b></b>3か所のカメラ・爆発の記録</div>
+  </div>
+
+  <div class="btn a">
+    <div class="ic" style="background:#fff"><div class="face"></div></div>
+    <div class="t">最後の爆発は？</div>
+    <div class="d">隼人に聞く</div>
+  </div>
+
+  <div class="btn b">
+    <div class="ic" style="background:#ffd6cc">
+      <svg width="200" height="200" viewBox="0 0 100 100"><rect x="14" y="18" width="72" height="68" rx="10" fill="#fff" stroke="#e8202e" stroke-width="6"/><rect x="14" y="18" width="72" height="20" rx="8" fill="#e8202e"/><rect x="28" y="8" width="8" height="20" rx="4" fill="#2a2340"/><rect x="64" y="8" width="8" height="20" rx="4" fill="#2a2340"/></svg><div class="cal">回</div>
+    </div>
+    <div class="t">今日は何回？</div>
+    <div class="d">爆発の回数</div>
+  </div>
+
+  <div class="btn c">
+    <div class="ic" style="background:#d6e6f7">
+      <svg width="210" height="210" viewBox="0 0 100 100"><path d="M20 55 C20 35 40 30 50 30 C60 30 80 35 80 55 L80 62 L20 62Z" fill="#4f7fb5"/><rect x="48" y="62" width="4" height="26" fill="#2a2340"/><path d="M52 88 C52 94 44 94 44 88" fill="none" stroke="#2a2340" stroke-width="4"/><g fill="#8b8b8b"><circle cx="30" cy="16" r="4"/><circle cx="50" cy="10" r="3.5"/><circle cx="70" cy="18" r="4"/><circle cx="40" cy="22" r="3"/><circle cx="62" cy="8" r="3"/></g></svg>
+    </div>
+    <div class="t">灰のそなえ</div>
+    <div class="d">洗濯物・車・マスク</div>
+  </div>
+
+  <div class="btn d2">
+    <div class="ic" style="background:#d4efd4">
+      <svg width="210" height="210" viewBox="0 0 100 100"><path d="M14 22 H86 a8 8 0 0 1 8 8 V64 a8 8 0 0 1 -8 8 H44 L26 88 V72 H14 a8 8 0 0 1 -8 -8 V30 a8 8 0 0 1 8 -8Z" fill="#fff" stroke="#3a9a4a" stroke-width="6"/></svg><div class="cal" style="top:96px;color:#3a9a4a">？</div>
+    </div>
+    <div class="t">使い方</div>
+    <div class="d">できること</div>
+  </div>
+
+</div></body></html>

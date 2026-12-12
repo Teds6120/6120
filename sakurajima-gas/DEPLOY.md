@@ -44,6 +44,7 @@
      | `DRY_RUN` | `1` |
 
    - エディタ上部で関数 **`setup`** を選んで実行し、権限を許可する。これで「噴火記録」シートと、1分ごとのトリガーができる。
+   - 続けて関数 **`setupRichMenu`** を実行する。リッチメニュー（`https://tedsart.vercel.app/img/line/richmenu.jpg`）がLINEに登録される。画像が見つからないエラーが出たら、プルリクエスト #2 がまだ `main` にマージされていない。
 7. ウェブアプリとしてデプロイする。
    ```bash
    clasp deploy --description "桜島爆発速報所 LINEボット"
