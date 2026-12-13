@@ -3,3 +3,4 @@ test/**
 package.json
 .deployment-id
 node_modules/**
+richmenu/**
