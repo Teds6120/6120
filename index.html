@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Create by TEDS ART｜鹿児島の生成AIプロジェクト</title>
-<meta name="description" content="生成AIを実務に落とし込むための、11のプロジェクト。LINEの接客AI、AIスタッフによる動画・SNS運用、現場管理ツール、LP制作、ローカルCMのAIアニメ化まで。">
+<title>鹿児島のAI導入コンサル・業務システム開発・公式LINE構築｜TEDS ART</title>
+<meta name="description" content="鹿児島市・天文館のTEDS ART。AIクリエイターの林 ヨシタカが、中小企業のAI導入コンサルティング、業務システム開発、公式LINEのAI自動応答、LP・動画制作を、企画から運用まで手がけます。相談・お見積りは無料です。">
+<link rel="canonical" href="https://tedsart.vercel.app/">
 <meta name="theme-color" content="#06C755">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://tedsart.vercel.app/#business", "name": "TEDS ART", "alternateName": ["テッズアート", "AI Create"], "url": "https://tedsart.vercel.app/", "image": "https://tedsart.vercel.app/img/top/eru.webp", "logo": "https://tedsart.vercel.app/img/top/logo.webp", "description": "鹿児島市・天文館のTEDS ART。AIクリエイターの林 ヨシタカが、中小企業のAI導入コンサルティング、業務システム開発、公式LINEのAI自動応答、LP・動画制作を、企画から運用まで手がけます。相談・お見積りは無料です。", "address": {"@type": "PostalAddress", "postalCode": "892-0842", "addressRegion": "鹿児島県", "addressLocality": "鹿児島市", "streetAddress": "東千石町18-7 井上ビル4F", "addressCountry": "JP"}, "geo": {"@type": "GeoCoordinates", "latitude": 31.5927164, "longitude": 130.5538392}, "areaServed": {"@type": "AdministrativeArea", "name": "鹿児島県"}, "founder": {"@type": "Person", "name": "林 ヨシタカ", "jobTitle": "AIクリエイター"}, "knowsAbout": ["AI導入コンサルティング", "業務システム開発", "Google Apps Script", "LINE公式アカウント", "生成AI", "LP制作"]}</script>
 <style>
 /* ---------- 色と書体 ---------- */
 :root{
@@ -204,6 +206,16 @@ h1{font-size:clamp(30px,5vw,74px);line-height:1.16}
 .info dt{font-weight:700;color:var(--muted)}
 .info dd{font-weight:700}
 
+/* ---------- 相談できること ---------- */
+.serv{padding:0 0 clamp(90px,13vw,190px);background:#fff;position:relative;z-index:1}
+.serv h2{font-size:clamp(28px,4.4vw,60px);margin-bottom:clamp(28px,4vw,56px)}
+.serv li{border-top:2px solid var(--ash)}
+.serv li:last-child{border-bottom:2px solid var(--ash)}
+.serv a{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr) 44px;gap:6px clamp(20px,4vw,60px);align-items:center;padding:clamp(22px,2.6vw,38px) 0;color:inherit;transition:padding .35s cubic-bezier(.2,1.2,.3,1),background .2s}
+.serv h3{font-weight:700;font-size:clamp(20px,2.3vw,32px);line-height:1.5}
+.serv a svg{width:44px;height:44px;border-radius:50%;background:var(--c);padding:12px;transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+@media(hover:hover){.serv a:hover h3{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.25em}.serv a:hover svg{transform:translateX(8px)}}
+
 /* ---------- レガシー ---------- */
 .legacy{position:relative;background:var(--ash);padding:clamp(80px,12vw,170px) 0;overflow:clip}
 .legacy .two{align-items:center}
@@ -255,6 +267,7 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
   h1{font-size:clamp(29px,8.9vw,54px)}
   .hero>.fl:first-of-type{top:51%}.say>.fl:first-child{top:44%}.panel>.fl:first-child{left:-6%;top:74%}
   .pf,.two{grid-template-columns:1fr}
+  .serv a{grid-template-columns:1fr 44px}.serv h3{grid-column:1}.serv p{grid-column:1;font-size:15px}.serv a svg{grid-column:2;grid-row:1/span 2}
   .card{width:min(78vw,380px)}.card.wide,.js-m .card.wide{width:min(90vw,440px)}
   .js-m .cards{padding-top:80px}
   .tl{padding-left:62px}
@@ -275,11 +288,11 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
 <a class="sr" href="#works">プロジェクト一覧へ</a>
 
 <button class="burger" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
-<nav class="menu" id="menu" aria-label="メニュー"><ul><li><a href="#works">プロジェクト</a></li><li><a href="#approach">アプローチ</a></li><li><a href="#profile">つくり手</a></li><li><a href="lp.html">LP制作</a></li><li><a href="motion.html">モーション紹介</a></li><li><a href="https://tedsart.stores.jp/" target="_blank" rel="noopener">SHOP（STORES）</a></li><li><a href="#about">概要</a></li><li><a href="https://lin.ee/PxVM0IU" target="_blank" rel="noopener">LINEで相談する</a></li></ul></nav>
+<nav class="menu" id="menu" aria-label="メニュー"><ul><li><a href="#services">相談できること</a></li><li><a href="#works">プロジェクト</a></li><li><a href="#approach">アプローチ</a></li><li><a href="#profile">つくり手</a></li><li><a href="lp.html">LP制作</a></li><li><a href="motion.html">モーション紹介</a></li><li><a href="https://tedsart.stores.jp/" target="_blank" rel="noopener">SHOP（STORES）</a></li><li><a href="#about">概要</a></li><li><a href="https://lin.ee/PxVM0IU" target="_blank" rel="noopener">LINEで相談する</a></li></ul></nav>
 
 <header class="top">
   <a class="logo" href="index.html"><img src="img/top/logo.webp" width="600" height="139" alt="TEDS ART"></a>
-  <nav class="nav" aria-label="主なページ"><a href="#works">プロジェクト</a><a href="#approach">アプローチ</a><a href="#profile">つくり手</a><a href="lp.html">LP制作</a><a href="motion.html">モーション紹介</a><a href="https://tedsart.stores.jp/" target="_blank" rel="noopener">SHOP</a><a href="#about">概要</a></nav>
+  <nav class="nav" aria-label="主なページ"><a href="#services">相談できること</a><a href="#works">プロジェクト</a><a href="#approach">アプローチ</a><a href="#profile">つくり手</a><a href="lp.html">LP制作</a><a href="motion.html">モーション紹介</a><a href="https://tedsart.stores.jp/" target="_blank" rel="noopener">SHOP</a><a href="#about">概要</a></nav>
 </header>
 
 <main id="main">
@@ -310,6 +323,18 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
       <div><dt>公開中</dt><dd class="num" data-n="6">06</dd></div>
       <div><dt>開発中</dt><dd class="num" data-n="4">04</dd></div>
     </dl>
+  </div>
+</section>
+
+<section class="serv" id="services">
+  <div class="wrap">
+    <h2 class="rv">鹿児島の<span style="display:inline-block">中小企業の方が、</span><br>相談できること。</h2>
+    <ul>
+      <li><a href="ai-consulting.html" style="--c:var(--sun)"><h3>AI導入コンサルティング</h3><p>中小企業のAI活用を、任せる仕事の整理から試作、社員研修まで一緒に進めます。</p><svg viewBox="0 0 24 24" fill="none" stroke="#05293e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></a></li>
+      <li><a href="system.html" style="--c:var(--sky)"><h3>業務システム開発</h3><p>転記、集計、予約、シフトなどの手作業を、Google Apps ScriptやLINEを使って自動にします。</p><svg viewBox="0 0 24 24" fill="none" stroke="#05293e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></a></li>
+      <li><a href="line-ai.html" style="--c:var(--green)"><h3>公式LINE × AIのコンサル・構築</h3><p>公式LINEの開設から、24時間答えるAIの設定、予約の案内まで。自分で作りたい方のサポートもしています。</p><svg viewBox="0 0 24 24" fill="none" stroke="#05293e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></a></li>
+      <li><a href="lp.html" style="--c:#FF9A6B"><h3>クリエイティブ制作（LP・Web・動画）</h3><p>AIクリエイターが、鹿児島のお店や会社のページと動画を、生成AIを使って早く、手ごろな料金で作ります。</p><svg viewBox="0 0 24 24" fill="none" stroke="#05293e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></a></li>
+    </ul>
   </div>
 </section>
 
@@ -431,8 +456,8 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
     <p>AI Create は、鹿児島市・天文館を拠点に生成AIの実装に取り組むプロジェクト群です。LP制作を入口に、LINEの接客AI、現場管理、AIアニメ化まで領域を広げています。地元の方には対面で、全国の方にはオンラインで対応します。</p>
     <dl class="info">
       <div><dt>屋号</dt><dd>AI Create（TEDS ART）</dd></div>
-      <div><dt>所在地</dt><dd>鹿児島県鹿児島市（天文館テンパーク近く）</dd></div>
-      <div><dt>領域</dt><dd>AIエージェント／業務ツール／LP制作／Webサイト制作</dd></div>
+      <div><dt>所在地</dt><dd>鹿児島市東千石町18-7 井上ビル4F（天文館テンパーク近く）</dd></div>
+      <div><dt>領域</dt><dd>AI導入コンサルティング／業務システム開発／公式LINE構築／LP・Webサイト制作／動画制作</dd></div>
       <div><dt>お問合せ</dt><dd><a href="https://lin.ee/PxVM0IU" target="_blank" rel="noopener">LINE公式アカウント</a></dd></div>
     </dl>
   </div></div>
