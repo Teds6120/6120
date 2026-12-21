@@ -195,8 +195,8 @@ h1{font-size:clamp(30px,5vw,74px);line-height:1.16}
 .sky h2{left:0;right:0;top:17svh;text-align:center;font-size:clamp(36px,8.6vw,138px);line-height:1.14;padding-inline:16px}
 .ly{left:-4%;width:108%;max-width:none;bottom:0;height:64svh}
 .ly svg{width:100%;height:100%;max-width:none;overflow:visible}
-.ferry{bottom:3svh;left:50%;width:clamp(170px,27vw,370px);transform-origin:50% 100%;transform:translate3d(-50%,0,0) scale(.5)}
-.ferry .wake{position:absolute;left:-30%;width:160%;top:78%;height:90%;overflow:visible}
+.ferry{bottom:3svh;left:50%;width:clamp(110px,15vw,210px);transform-origin:50% 100%;transform:translate3d(-50%,0,0) scale(.5)}
+.ferry .wake{position:absolute;left:-28%;width:156%;top:90%;height:70%;overflow:visible}
 .ferry .ship{position:relative;overflow:visible}
 .scene-wave{left:0;bottom:-1px;width:100%}
 .scene-wave svg{width:100%;height:clamp(40px,8vw,120px)}
@@ -451,21 +451,27 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
       <div class="ly" data-sc="6,-3" aria-hidden="true"><svg viewBox="0 0 1600 600" preserveAspectRatio="xMidYMax slice"><path fill="#2f9fcb" d="M-20 800V456c90-22 150 14 240 8s140-34 240-26 130 34 230 26 140-30 240-22 130 32 230 24 150-34 240-26 130 16 220 8v352Z"/></svg></div>
       
       <div class="ly" data-sc="14,-4" aria-hidden="true"><svg viewBox="0 0 1600 600" preserveAspectRatio="xMidYMax slice"><path fill="#1c7fae" d="M-20 800V516c80 18 150-16 250-10s150 30 250 22 150-32 260-24 140 30 240 22 150-30 250-22 150 28 390 8v300Z"/></svg></div>
-      <div class="ferry" aria-hidden="true"><svg class="wake" viewBox="0 0 320 140" preserveAspectRatio="none"><g fill="none" stroke="#fff" stroke-linecap="round"><path stroke-width="7" opacity=".9" d="M112 2C80 40 46 84 6 136M208 2c32 38 66 82 106 134"/><path stroke-width="4" opacity=".6" d="M128 4c-10 40-26 80-50 128M192 4c10 40 26 80 50 128"/><path stroke-width="10" opacity=".45" stroke-dasharray="14 18" d="M160 4v132"/></g></svg><svg class="ship" viewBox="0 0 220 160">
-<path fill="#1f5bd6" d="M14 120h192l-8 26q-88 14-176 0Z"/>
-<path fill="#fff" d="M8 94h204l-6 30H14Z"/>
-<rect x="26" y="112" width="168" height="5" rx="2.5" fill="#f07aa0"/>
-<rect x="72" y="96" width="76" height="22" rx="4" fill="#05293e"/><path d="M78 102h64" stroke="#2f9fcb" stroke-width="3"/>
-<rect x="26" y="58" width="168" height="38" rx="12" fill="#fff"/>
-<g fill="#05293e"><rect x="36" y="80" width="14" height="9" rx="2"/><rect x="56" y="80" width="14" height="9" rx="2"/><rect x="150" y="80" width="14" height="9" rx="2"/><rect x="170" y="80" width="14" height="9" rx="2"/><rect x="80" y="80" width="60" height="9" rx="2"/></g>
-<g fill="#1f5bd6"><rect x="36" y="65" width="14" height="9" rx="2"/><rect x="56" y="65" width="14" height="9" rx="2"/><rect x="76" y="65" width="14" height="9" rx="2"/><rect x="130" y="65" width="14" height="9" rx="2"/><rect x="150" y="65" width="14" height="9" rx="2"/><rect x="170" y="65" width="14" height="9" rx="2"/></g>
-<rect x="44" y="30" width="132" height="32" rx="12" fill="#fff"/>
-<g fill="#1f5bd6"><rect x="54" y="40" width="16" height="10" rx="2"/><rect x="76" y="40" width="16" height="10" rx="2"/><rect x="128" y="40" width="16" height="10" rx="2"/><rect x="150" y="40" width="16" height="10" rx="2"/></g>
-<circle cx="110" cy="45" r="9" fill="#e0262b"/><circle cx="110" cy="45" r="4.5" fill="#fff"/>
-<rect x="44" y="22" width="132" height="12" rx="6" fill="#7dd63c"/><rect x="98" y="22" width="24" height="12" fill="#f6b8cc"/>
-<path fill="#fff" d="M58 22l6-16 6 16Z M150 22l6-16 6 16Z"/>
-<rect x="80" y="6" width="12" height="18" rx="2" fill="#e0262b"/><rect x="128" y="6" width="12" height="18" rx="2" fill="#e0262b"/>
-<g fill="#05293e"><circle cx="82" cy="6" r="2.4"/><circle cx="86" cy="5" r="2.4"/><circle cx="90" cy="6" r="2.4"/><circle cx="130" cy="6" r="2.4"/><circle cx="134" cy="5" r="2.4"/><circle cx="138" cy="6" r="2.4"/></g>
+      <div class="ferry" aria-hidden="true"><svg class="wake" viewBox="0 0 320 140" preserveAspectRatio="none"><g fill="none" stroke="#fff" stroke-linecap="round"><path stroke-width="7" opacity=".9" d="M112 2C80 40 46 84 6 136M208 2c32 38 66 82 106 134"/><path stroke-width="4" opacity=".6" d="M128 4c-10 40-26 80-50 128M192 4c10 40 26 80 50 128"/><path stroke-width="10" opacity=".45" stroke-dasharray="14 18" d="M160 4v132"/></g></svg><svg class="ship" viewBox="0 0 200 256">
+<g fill="none" stroke="#fff" stroke-linecap="round" opacity=".85"><path stroke-width="4" d="M96 6C70 22 46 48 26 92M104 6c26 16 50 42 70 86"/></g>
+<path fill="#1f5bd6" d="M16 222h168l-20-130Q152 26 100 2Q48 26 36 92Z"/>
+<path fill="#fff" d="M22 216h156l-19-122Q148 34 100 10Q52 34 41 94Z"/>
+<path fill="#05293e" d="M33 209h134l-16-113Q142 46 100 24Q58 46 49 96Z"/>
+<g stroke="#fff" stroke-width="2.4" opacity=".85"><path d="M60 207l2-12M100 207v-12M140 207l-2-12M84 44l3-8M100 40v-9M116 44l-3-8"/></g>
+<path fill="#fff" d="M16 222h168l-6 22Q100 256 22 244Z"/>
+<path fill="#1f5bd6" d="M19 236h162l-3 8Q100 256 22 244Z"/>
+<rect x="36" y="226" width="128" height="4" rx="2" fill="#f07aa0"/>
+<path fill="#fff" d="M40 192h120v-42l-11-64Q100 50 51 86L40 150Z"/>
+<path fill="#7dd63c" d="M48 150h104l-10-60Q100 60 58 90Z"/>
+<path fill="#f6b8cc" d="M90 150h20l-3-80q-7-3-14 0Z"/>
+<rect x="40" y="152" width="120" height="40" rx="4" fill="#fff"/>
+<g fill="#1f5bd6"><rect x="48" y="158" width="14" height="9" rx="2"/><rect x="66" y="158" width="14" height="9" rx="2"/><rect x="120" y="158" width="14" height="9" rx="2"/><rect x="138" y="158" width="14" height="9" rx="2"/></g>
+<circle cx="100" cy="164" r="7.5" fill="#e0262b"/><circle cx="100" cy="164" r="3.6" fill="#fff"/>
+<g fill="#05293e"><rect x="48" y="176" width="14" height="9" rx="2"/><rect x="66" y="176" width="14" height="9" rx="2"/><rect x="84" y="176" width="32" height="9" rx="2"/><rect x="120" y="176" width="14" height="9" rx="2"/><rect x="138" y="176" width="14" height="9" rx="2"/></g>
+<path d="M44 158l12 26M156 158l-12 26" stroke="#f07aa0" stroke-width="3" stroke-linecap="round"/>
+<path fill="#e8eef1" d="M54 150l7-26 7 26Z M124 92l5-20 5 20Z"/>
+<g fill="#e0262b"><rect x="68" y="100" width="13" height="24" rx="2"/><rect x="119" y="100" width="13" height="24" rx="2"/></g>
+<g fill="#b01a1f"><ellipse cx="74.5" cy="100" rx="6.5" ry="2.6"/><ellipse cx="125.5" cy="100" rx="6.5" ry="2.6"/></g>
+<g fill="#05293e"><circle cx="70.5" cy="99" r="2.4"/><circle cx="74.5" cy="98" r="2.4"/><circle cx="78.5" cy="99" r="2.4"/><circle cx="121.5" cy="99" r="2.4"/><circle cx="125.5" cy="98" r="2.4"/><circle cx="129.5" cy="99" r="2.4"/></g>
 </svg></div>
       <div class="scene-wave" aria-hidden="true"><svg viewBox="0 0 1600 120" preserveAspectRatio="none"><path fill="#fff" d="M0 60C180 8 330 12 520 58s330 50 520 4 360-50 560 12v48H0Z"/></svg></div>
     </div>
