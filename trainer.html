@@ -23,7 +23,7 @@
     --line: rgba(5,41,62,.12);
     --soft: #f4f8f7;
     --green: #058a3e;
-    --line-green: #06C755;
+    --line-green: #5AC463;
     --warn: #b4531a;
     --warn-bg: #fdf3ec;
   }
@@ -49,13 +49,13 @@
   header nav a { color: var(--ink-2); }
   @media (max-width: 760px) { header nav a.hide-sp { display: none; } }
 
-  .hero { padding: 88px 0 80px; border-top: 0; background: radial-gradient(ellipse 60% 70% at 85% 0%, rgba(6,199,85,.13), transparent 70%); }
+  .hero { padding: 88px 0 80px; border-top: 0; background: radial-gradient(ellipse 60% 70% at 85% 0%, rgba(90,196,99,.13), transparent 70%); }
   .hero h1 { font-size: clamp(30px, 5.2vw, 56px); line-height: 1.35; margin: 0 0 22px; letter-spacing: .02em; }
   .hero h1 em { font-style: normal; color: var(--green); }
   .hero .name { font-size: 15px; color: var(--ink-2); margin: 0 0 28px; }
   .hero .name b { font-size: 20px; color: var(--ink); letter-spacing: .1em; margin-right: 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
-  .chips li { font-size: 13px; font-weight: 500; padding: 6px 14px; border-radius: 99px; background: #fff; border: 1px solid rgba(6,199,85,.45); color: var(--green); }
+  .chips li { font-size: 13px; font-weight: 500; padding: 6px 14px; border-radius: 99px; background: #fff; border: 1px solid rgba(90,196,99,.45); color: var(--green); }
 
   /* 指導歴 */
   .timeline { margin: 0; border-bottom: 1px solid var(--line); }
@@ -83,8 +83,8 @@
   .points li { position: relative; padding-left: 24px; font-size: 14.5px; color: var(--ink-2); }
   .points li::before { content: ""; position: absolute; left: 4px; top: .72em; width: 8px; height: 8px; border-radius: 50%; background: var(--line-green); }
   .points b { color: var(--ink); }
-  .btn { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; padding: 10px 20px; border-radius: 99px; border: 1px solid rgba(6,199,85,.5); color: var(--green); background: #fff; }
-  .btn:hover { background: rgba(6,199,85,.08); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; padding: 10px 20px; border-radius: 99px; border: 1px solid rgba(90,196,99,.5); color: var(--green); background: #fff; }
+  .btn:hover { background: rgba(90,196,99,.08); }
   .btn.solid { background: var(--line-green); border-color: var(--line-green); color: #04120c; }
   .btn.solid:hover { background: #05b34c; color: #04120c; }
   .btns { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -107,7 +107,7 @@
   .work { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #fff; display: flex; flex-direction: column; color: inherit; transition: box-shadow .2s, transform .2s; }
   .work:hover { color: inherit; box-shadow: 0 10px 30px rgba(5,41,62,.1); transform: translateY(-2px); }
   .work .thumb { aspect-ratio: 16/10; background: var(--soft) center/cover no-repeat; border-bottom: 1px solid var(--line); }
-  .work .thumb.text { display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; color: var(--green); letter-spacing: .2em; font-size: 13px; background: radial-gradient(ellipse 80% 90% at 80% 10%, rgba(6,199,85,.16), transparent 72%), var(--soft); }
+  .work .thumb.text { display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; color: var(--green); letter-spacing: .2em; font-size: 13px; background: radial-gradient(ellipse 80% 90% at 80% 10%, rgba(90,196,99,.16), transparent 72%), var(--soft); }
   .work .body { padding: 20px 22px 22px; flex: 1; display: flex; flex-direction: column; }
   .work .st { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
   .st.on { color: var(--green); }
@@ -122,7 +122,7 @@
   .steps li::before { content: "0" counter(s); display: block; font-family: 'IBM Plex Mono', monospace; color: var(--green); font-size: 13px; letter-spacing: .2em; margin-bottom: 8px; }
   .steps p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
 
-  .cta { text-align: center; padding: 100px 0 110px; background: radial-gradient(ellipse 60% 80% at 50% 100%, rgba(6,199,85,.12), transparent 70%); }
+  .cta { text-align: center; padding: 100px 0 110px; background: radial-gradient(ellipse 60% 80% at 50% 100%, rgba(90,196,99,.12), transparent 70%); }
   .cta p { color: var(--ink-2); margin: 0 auto 28px; max-width: 620px; }
   .cta .btns { justify-content: center; }
   footer { border-top: 1px solid var(--line); padding: 28px 0; font-size: 12.5px; color: var(--ink-3); }
