@@ -190,7 +190,7 @@ h1{font-size:clamp(30px,5vw,74px);line-height:1.16}
 .js-m .scene{height:230svh}
 .js-m .sky{position:sticky;top:0}
 .sky>*{position:absolute}
-.dusk{inset:0;background:#ff9a6b;clip-path:circle(0 at 70% 20%)}
+.dawn{inset:0;background:linear-gradient(#f6a6a0,#ff9a6b 50%,#ffc27a);opacity:0}
 .sunb{width:clamp(110px,17vw,240px);aspect-ratio:1;border-radius:50%;background:var(--sun);left:63%;top:9%}
 .sky h2{left:0;right:0;top:17svh;text-align:center;font-size:clamp(36px,8.6vw,138px);line-height:1.14;padding-inline:16px}
 .ly{left:-4%;width:108%;max-width:none;bottom:0;height:64svh}
@@ -441,8 +441,8 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
 <section id="about">
   <div class="scene">
     <div class="sky">
-      <div class="dusk"></div>
-      <div class="sunb" data-sc="0,58"></div>
+      <div class="dawn"></div>
+      <div class="sunb" data-sc="64,0"></div>
       <div class="ly smoke" data-sc="9,0" aria-hidden="true"><svg viewBox="0 0 1600 600" preserveAspectRatio="xMidYMax slice" overflow="visible" fill="#fff"><g class="pf1"><circle cx="905" cy="150" r="34"/><circle cx="938" cy="104" r="46"/><circle cx="992" cy="66" r="60"/><circle cx="1066" cy="30" r="74"/><circle cx="1160" cy="10" r="64"/><circle cx="1230" cy="26" r="44"/></g></svg></div>
       <h2 data-sc="0,46">鹿児島から、<br>つくり続ける。</h2>
       <div class="ly" data-sc="9,0" aria-hidden="true"><svg viewBox="0 0 1600 600" preserveAspectRatio="xMidYMax slice"><path fill="#0d4a63" d="M-20 640V560C160 548 300 478 420 392c92-66 160-150 226-216 22-22 52-24 76-6 22 16 40 40 66 38 20-2 34-26 58-38l26 14 30-4 22-14c34 14 60 52 92 92 70 88 150 168 262 222 96 46 220 72 342 80v80Z"/><path fill="#05293e" opacity=".55" d="M700 172c10 70-30 120-60 190s-60 120-130 180h150c40-70 60-140 74-200s6-120-34-170ZM906 176c-20 60 0 110 20 170s60 130 120 190H900c-30-70-44-130-44-190s10-130 50-170ZM1010 300c30 60 90 130 170 200h110c-110-50-210-120-280-200Z"/></svg></div>
@@ -546,7 +546,7 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
   const floats = $$('[data-speed]').filter(el => !el.dataset.hero).map(el => ({ el, s: +el.dataset.speed }));
   const sceneEls = $$('[data-sc]').map(el => ({ el, r: el.dataset.sc.split(',').map(Number) }));
   const scs = $$('.sc'), boxes = scs.map(s => $('.box', s));
-  const scene = $('.scene'), dusk = $('.dusk'), smoke = $('.pf1'), ferry = $('.ferry');
+  const sunb = $('.sunb'), scene = $('.scene'), dawn = $('.dawn'), smoke = $('.pf1'), ferry = $('.ferry');
   const panel = $('.panel'), chip = $('.chip'), wave = $('.wave'), hero = $('.hero');
   const top = el => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
   let vw, vh, M = {};
@@ -566,7 +566,7 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
     M.works = top(works); M.tl = top(tl); M.tlh = H; M.lit = top(lit); M.lith = lit.offsetHeight;
     M.scene = top(scene); M.sceneh = scene.offsetHeight - vh; M.panel = top(panel); M.panelh = panel.offsetHeight;
     M.hero = hero.offsetHeight;
-    const sun = $('.sunb'); M.sun = sun.offsetWidth; M.sunx = sun.offsetLeft; M.suny = sun.offsetTop;
+    M.sun = sunb.offsetWidth; M.sunx = sunb.offsetLeft; M.suny = sunb.offsetTop;
     floats.forEach(f => f.c = top(f.el) + f.el.offsetHeight / 2);
   };
 
@@ -625,8 +625,10 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
     if (near(M.scene, M.scene + M.sceneh + vh)) {
       const p = clamp((y - M.scene) / M.sceneh), q = clamp((y - M.scene + vh) / (M.sceneh + vh));
       sceneEls.forEach(s => s.el.style.transform = `translate3d(0,${mix(s.r[0], s.r[1], s.el.matches('.ly') ? q : p) * vh / 100}px,0)`);
-      const sr = M.sun / 2, sx = M.sunx + sr, sy = M.suny + sr + mix(0, 58, p) * vh / 100;
-      dusk.style.clipPath = `circle(${p < .02 ? 0 : mix(sr * .9, Math.hypot(Math.max(sx, vw - sx), Math.max(sy, vh - sy)), clamp((p - .02) / .72) ** 1.5)}px at ${sx}px ${sy}px)`;
+      /* 朝日：桜島（市内から見て東）の後ろから太陽が昇り、朝焼けの空が青空に変わる */
+      const t = clamp(p / .8);
+      dawn.style.opacity = (1 - t) ** 1.3;
+      sunb.style.background = `rgb(255,${Math.round(mix(106, 201, t))},${Math.round(mix(61, 60, t))})`;
       smoke.setAttribute('transform', `translate(905 170) scale(${mix(.12, 1.35, p)}) translate(-905 -170)`);
       ferry.style.transform = `translate3d(${mix(-.2, .86, q) * vw}px,${Math.sin(y / 90) * 5}px,0) rotate(${Math.sin(y / 130) * 2}deg)`;
     }
