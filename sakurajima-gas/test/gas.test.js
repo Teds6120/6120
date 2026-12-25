@@ -16,7 +16,7 @@ function jstFormat(date, pattern) {
   return pattern
     .replace('yyyy', d.getUTCFullYear()).replace('MM', p(d.getUTCMonth() + 1)).replace('dd', p(d.getUTCDate()))
     .replace('M', d.getUTCMonth() + 1).replace('d', d.getUTCDate())
-    .replace('HH', p(d.getUTCHours())).replace('mm', p(d.getUTCMinutes()));
+    .replace('HH', p(d.getUTCHours())).replace('mm', p(d.getUTCMinutes())).replace('ss', p(d.getUTCSeconds()));
 }
 
 // LINEの配信数（既定：上限200通・使用0・友だち10人）
@@ -35,18 +35,29 @@ function makeGas({ props = {}, routes = {} } = {}) {
     appendRow: (r) => data.push(r),
     setFrozenRows: () => {},
     getDataRange: () => ({ getValues: () => data.map((r) => r.slice()) }),
-    getRange: (row) => ({ setValues: (v) => { data[row - 1] = v[0].slice(); } }),
+    getRange: (row, col = 1) => ({
+      setValues: (v) => { v[0].forEach((x, i) => { data[row - 1][col - 1 + i] = x; }); },
+      getValue: () => data[row - 1][col - 1] ?? '',
+      setValue: (x) => { data[row - 1][col - 1] = x; },
+    }),
     deleteRow: (row) => data.splice(row - 1, 1),
   });
   const rows = [];
   const users = [];
+  const photos = [];
+  const files = [];
+  const trashed = [];
+  const shared = [];
+  const folder = { getId: () => 'folder1', createFile: (blob) => (files.push(blob.name), ((id) => ({ getId: () => id, setSharing: () => shared.push(id) }))('file' + files.length)) };
   const sheets = new Map();
-  const dataFor = { '噴火記録': rows, 'ユーザー設定': users };
+  const dataFor = { '噴火記録': rows, 'ユーザー設定': users, '噴煙ログ': photos };
   const ctx = {
     console: { log() {}, warn() {}, error() {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
     Utilities: {
       formatDate: (date, _tz, pattern) => jstFormat(date, pattern),
+      base64Encode: (bytes) => Buffer.from(bytes).toString('base64'),
+      newBlob: (bytes, type, name) => ({ name, bytes }),
       computeDigest: (_a, text) => [...crypto.createHash('sha256').update(text).digest()].map((b) => (b > 127 ? b - 256 : b)),
       DigestAlgorithm: { SHA_256: 'sha256' },
       Charset: { UTF_8: 'utf8' },
@@ -58,9 +69,11 @@ function makeGas({ props = {}, routes = {} } = {}) {
         const all = { ...quotaRoutes(), ...routes };
         const route = Object.keys(all).sort((a, b) => b.length - a.length).find((k) => url.startsWith(k));
         const r = route ? all[route](url, payload) : { code: 200, body: '{}' };
-        return { getResponseCode: () => r.code ?? 200, getContentText: () => r.body };
+        const blob = { name: '', getContentType: () => 'image/jpeg', getBytes: () => [1, 2, 3], setName(n) { this.name = n; } };
+        return { getResponseCode: () => r.code ?? 200, getContentText: () => r.body, getBlob: () => blob };
       },
     },
+    DriveApp: { createFolder: () => folder, getFolderById: () => folder, getFileById: (id) => ({ setTrashed: () => trashed.push(id), getBlob: () => ({ getContentType: () => 'image/jpeg', getBytes: () => [-1, -40, -1, -31, 0, 4, 9, 9, -1, -38, 5] }) }), Access: { ANYONE_WITH_LINK: 1 }, Permission: { VIEW: 1 } },
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({
         getSheetByName: (n) => sheets.get(n) ?? null,
@@ -76,7 +89,7 @@ function makeGas({ props = {}, routes = {} } = {}) {
   // 既定で「未設定の友だち」が1人いる
   const addUser = (id, area = '', meter = '') => ctx.userSheet_() && users.push([id, area, meter, '']);
   addUser('Udefault');
-  return { ctx, calls, rows, users, addUser };
+  return { ctx, calls, rows, users, addUser, photos, files, trashed, shared, props };
 }
 
 const claudeReply = (text) => () => ({
@@ -367,4 +380,102 @@ test('500人を超えるときは分けて送る', () => {
   for (let i = 0; i < 600; i++) gas.addUser('U' + i);
   gas.ctx.checkEruptions();
   assert.deepEqual(multicasts(gas.calls).map((c) => c.payload.to.length), [500, 101]);
+});
+
+// ===== 噴煙ログ =====
+const sendPhoto = (ctx, id = 'm1', userId = 'U1') => ctx.doPost({ postData: { contents: JSON.stringify({ events: [
+  { type: 'message', replyToken: 'rp', source: { type: 'user', userId }, message: { type: 'image', id } }] }) } });
+const sayText = (ctx, text, userId = 'U1') => ctx.doPost({ postData: { contents: JSON.stringify({ events: [
+  { type: 'message', replyToken: 'rt', source: { type: 'user', userId }, message: { type: 'text', text } }] }) } });
+const lastReply = (calls) => calls.filter((c) => c.url.endsWith('/message/reply')).at(-1).payload.messages;
+const judged = (result, comment = '', eruption = false) => ({ 'https://api.anthropic.com': claudeReply(JSON.stringify({ result, comment, eruption })) });
+
+test('写真：記録して感想を返し、お願いは初回だけ', () => {
+  const { ctx, calls, photos, files } = makeGas({ routes: judged('ok', '噴煙がもくもくだね！', true) });
+  sendPhoto(ctx);
+  const msgs = lastReply(calls);
+  assert.equal(msgs.length, 2);
+  assert.match(msgs[0].text, /噴煙がもくもくだね！\n今日の噴煙ログに記録したよ/);
+  assert.match(msgs[1].text, /ほかの人には見せない/);
+  assert.match(files[0], /^\d{8}-\d{6}_U1\.jpg$/);
+  assert.deepEqual([photos[1][1], photos[1][2], photos[1][5], photos[1][6]], ['U1', 'file1', '記録', 'あり']);
+  sendPhoto(ctx, 'm2');
+  assert.equal(lastReply(calls).length, 1);
+});
+
+test('写真：桜島なし・不適切は除外', () => {
+  for (const result of ['not_sakurajima', 'inappropriate']) {
+    const { ctx, calls, photos } = makeGas({ routes: judged(result) });
+    sendPhoto(ctx);
+    assert.doesNotMatch(lastReply(calls)[0].text, /記録したよ/);
+    assert.equal(photos[1][5], '除外');
+  }
+});
+
+test('写真：上限と受け取り失敗', () => {
+  const a = makeGas({ props: { PHOTO_DAILY_LIMIT: '2' }, routes: judged('ok', 'きれいだね') });
+  ['a', 'b', 'c'].forEach((id) => sendPhoto(a.ctx, id));
+  assert.equal(a.files.length, 2);
+  assert.match(lastReply(a.calls)[0].text, /また明日/);
+  const b = makeGas({ routes: { 'https://api-data.line.me': () => ({ code: 404, body: '' }) } });
+  sendPhoto(b.ctx);
+  assert.match(lastReply(b.calls)[0].text, /もう一回送って/);
+  assert.equal(b.files.length, 0);
+});
+
+test('噴煙ログ：件数だけを返し、本人は写真を消せる', () => {
+  const { ctx, calls, photos, trashed } = makeGas({ routes: judged('ok', 'きれいだね', true) });
+  sendPhoto(ctx, 'a', 'U1');
+  sendPhoto(ctx, 'b', 'U2');
+  sayText(ctx, '噴煙ログ');
+  assert.match(lastReply(calls)[0].text, /届いた写真2枚（噴煙あり2枚）\nあなたの記録：今月1枚/);
+  sayText(ctx, '写真を削除');
+  assert.deepEqual(trashed, ['file1']);
+  assert.equal(photos[1][5], '除外');
+  assert.equal(photos[2][5], '記録');
+});
+
+test('動画：保存せず、写真で送るように返事する', () => {
+  const { ctx, calls, files } = makeGas();
+  ctx.doPost({ postData: { contents: JSON.stringify({ events: [{ type: 'message', replyToken: 'rv', source: { type: 'user', userId: 'U1' }, message: { type: 'video', id: 'v1' } }] }) } });
+  assert.match(lastReply(calls)[0].text, /写真だけ/);
+  assert.equal(files.length, 0);
+});
+
+test('見張り：5回続けて失敗したら管理者に1回知らせ、戻ったら知らせる', () => {
+  let broken = true;
+  const { ctx, calls, props } = makeGas({ props: { ADMIN_USER_ID: 'Uadmin' }, routes: {
+    'https://www.data.jma.go.jp/developer/xml/feed/': () => (broken ? { code: 500, body: '' } : { body: '<feed></feed>' }) } });
+  for (let i = 0; i < 7; i++) assert.throws(() => ctx.checkEruptions());
+  const pushes = () => calls.filter((c) => c.url.endsWith('/message/push'));
+  assert.equal(pushes().length, 1);
+  assert.equal(ctx.doGet(), 'NG');
+  broken = false;
+  ctx.checkEruptions();
+  assert.equal(pushes().length, 2);
+  assert.equal(props.FAIL_COUNT, '0');
+  assert.equal(ctx.doGet(), 'OK');
+});
+
+test('爆発：発表から送信までの秒数を記録する', () => {
+  const { ctx, rows } = makeGas({ routes: {
+    'https://www.data.jma.go.jp/developer/xml/feed/': () => ({ body: FEED }),
+    'https://www.data.jma.go.jp/developer/xml/data/': () => ({ body: freshDetail() }),
+    'https://api.anthropic.com': claudeReply('爆発したよ') } });
+  ctx.checkEruptions();
+  assert.equal(rows[1][8], '2026-12-12T10:12:00+09:00');
+  assert.equal(typeof rows[1][9], 'number');
+});
+
+test('公式の回数：年ごとに合計して会話に渡す。取れなくても返事はする', () => {
+  const csv = '\uFEFF2026/12/14,現在,,,x\nYYYY-MM,噴火回数(All),昭和,爆発回数(All),昭和\n1955/10,-,-,6,-\n2025/11,30,0,20,0\n2025/12,31,0,10,0\n2026/01,5,0,1,0\n';
+  const ask = (ctx) => ctx.doPost({ postData: { contents: JSON.stringify({ events: [{ type: 'message', replyToken: 'r', source: { type: 'user', userId: 'U1' }, message: { type: 'text', text: '去年は何回？' } }] }) } });
+  const a = makeGas({ routes: { 'https://www.jma-net.go.jp': () => ({ body: csv }), 'https://api.anthropic.com': claudeReply('ok') } });
+  ask(a.ctx);
+  const sys = a.calls.find((c) => c.url.includes('anthropic')).payload.system[1].text;
+  assert.match(sys, /2026\/12\/14現在/);
+  assert.match(sys, /1955: 6\/-、2025: 30\/61、2026: 1\/5/);
+  const b = makeGas({ routes: { 'https://www.jma-net.go.jp': () => ({ code: 500, body: '' }), 'https://api.anthropic.com': claudeReply('ok') } });
+  ask(b.ctx);
+  assert.equal(lastReply(b.calls)[0].text, 'ok');
 });
